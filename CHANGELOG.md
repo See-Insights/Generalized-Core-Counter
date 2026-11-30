@@ -16,6 +16,12 @@ All notable changes to this project will be documented in this file.
 
 - (none)
 
+## [v50.2] - 2026-11-30
+
+### Changed
+
+- Connect hold after a failed connect (#244), storm-detector reasons (#221), clock-trust carry across resets (#214)
+
 ## [v50.1-NativeRTC] - 2026-11-06
 
 ### Changed
