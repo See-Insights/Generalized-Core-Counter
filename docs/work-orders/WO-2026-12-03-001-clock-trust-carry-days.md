@@ -70,3 +70,9 @@ Distrust keeps coming from **evidence**, as now: the oscillator-fault latch, a s
 
 ## Rollback
 Revert the PR. Nothing in the persisted layouts or the ledgers changes.
+
+## Step 0 results and rulings (3 Dec 2026)
+Step 0 by Claude Code (read-only, `6f83258`); rulings by the architect, 3 Dec 2026.
+1. **Drift.** Only the 24–25 Nov device-status ledger archive pairs `correctionSec` with `lastSyncEpoch` (29 sync pairs over 2 days; Particle keeps about 1 h of ledger versions, so 14 days can't be read). Non-zero corrections: Court1 −15 s over 24 h (15 s/day); ChurchSt-1a −4 s over 8 h and −1 s over 0.9 h (short-interval artifacts). Linear worst case after 7 days: about 105 s at 15 s/day, 154 s at the RC1 maximum of 22 s/day. **Ruling: accepted, worst case about 2.5 min at 7 days. The bench and the RC2 soak supply more data; no extra collection.**
+2. **Consumers.** No call site is harmed by an error of about 2.5 min: `DailyBoundary.cpp:34` (daily cleanup fires within minutes of the close), `LedgerClient.cpp:132` (hold date against today's open time, hour-level), `State_Sleep.cpp:575` (report-interval alignment, off by seconds to minutes), `Generalized-Core-Counter.cpp:372` (600 s storm window); the sleep and hibernate branches (`State_Sleep.cpp:502/1072/1159`) need hour accuracy only. `Generalized-Core-Counter.cpp:1277` (`lastConnectionAgeSec`) would be off by the same amount. **Ruling: no consumer harmed; the `:1277` offset is telemetry only.**
+3. **Persistence.** `SystemConfig::lastTimeSync` lives in StorageHelperRK's flash file, so it survives POWER_OFF and a HIBERNATE wake (read from code, not yet bench-verified). A granted stamp is not flushed synchronously (`Clock.cpp:419`: only a revoke is). **Ruling: no `flushNow()` on a granted stamp; a lost grant fails safe, and the bench run covers persistence.**
