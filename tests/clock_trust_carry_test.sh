@@ -311,4 +311,4 @@ mutate "pre-write readability ignored" time/Clock.cpp "carryStamp(rtcUpdated, rt
 mutate "-1 sentinel passed as the correction" time/Clock.cpp "carryStamp(rtcUpdated, rtcPreWriteReadOk, rtcCorrectionSec," "carryStamp(rtcUpdated, rtcPreWriteReadOk, -1,"
 
 echo ""
-echo "clock_trust_carry_test passed (unit, C2 regression, call-site text, 28 mutation checks)"
+echo "clock_trust_carry_test passed (unit, C2 regression, call-site text, 29 mutation checks)"
