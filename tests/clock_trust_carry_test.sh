@@ -140,8 +140,10 @@ int main() {
   assert(carryEligible() && g_isSetCalls == 1);               // after it: trusted
   for (int i = 0; i < 5; ++i) carryEligible();
   assert(g_isSetCalls == 1);                                  // no isSet() per call
-  g_now = kSync + 24 * 3600 - 1; assert(carryEligible());     // age bound, per call, no sync
-  g_now = kSync + 24 * 3600;     assert(!carryEligible());
+  g_now = kSync + 24 * 3600 + 1;     assert(carryEligible());     // past the 24 h resync cadence, still carried
+  g_now = kSync + 7 * 86400 - 1;     assert(carryEligible());     // age bound, per call, no sync
+  g_now = kSync + 7 * 86400;         assert(!carryEligible());
+  g_now = kSync + 7 * 86400 + 1;     assert(!carryEligible());
   g_now = kSync + 600; assert(carryEligible());
   g_now = kSync - 1;   assert(!carryEligible());              // future stamp
   g_now = kSync + 600;
@@ -261,7 +263,8 @@ PY
 }
 
 mutate "carry ignores the latch" time/ClockTrust.h "lastPlausible && !faultSeen && " "lastPlausible && "
-mutate "carry ignores age" time/ClockTrust.h " && nowEpoch - lastSyncEpoch < (int64_t)(kMaxSyncAgeMs / 1000UL)" ""
+mutate "carry ignores age" time/ClockTrust.h " && nowEpoch - lastSyncEpoch < kMaxCarryAgeSec" ""
+mutate "carry age back to 24 h" time/ClockTrust.h "nowEpoch - lastSyncEpoch < kMaxCarryAgeSec" "nowEpoch - lastSyncEpoch < (int64_t)(kMaxSyncAgeMs / 1000UL)"
 mutate "age on millis()" time/Clock.cpp "Clock::isPlausibleEpoch(now), true, now, carryStampCache," "Clock::isPlausibleEpoch(now), true, (time_t)(millis() / 1000), carryStampCache,"
 mutate "abs() dropped" time/ClockTrust.h " && correctionSec >= -kMaxCarryCorrectionSec" ""
 mutate "-1 sentinel compared against T" time/ClockTrust.h "written && preReadOk && correctionSec" "written && correctionSec"

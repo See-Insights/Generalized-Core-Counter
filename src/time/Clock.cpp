@@ -155,7 +155,7 @@ uint32_t lastSeenSyncRawMs = 0;
 // telemetry, not a control-path signal.
 long lastRtcCorrectionSec = -1;
 time_t carryStampCache = 0;  // I21: persisted lastTimeSync captured once per boot (evaluateClockCarry) and at each write-back stamp; 0 = no carry
-bool carryEligible() {  // I21: per call, arithmetic and an atomic load only (no I2C); the 24 h age and the live latch are rechecked here
+bool carryEligible() {  // I21: per call, arithmetic and an atomic load only (no I2C); the carry age (`kMaxCarryAgeSec`) and the live latch are rechecked here
   const time_t now = Time.now();
   return ClockTrust::isCarryEligible(Time.isValid() && Clock::isPlausibleEpoch(now), true, now, carryStampCache, Clock::isPlausibleEpoch(carryStampCache),
                                      ExternalRtc::oscillatorFaultSeenSinceBind().load(std::memory_order_relaxed));
