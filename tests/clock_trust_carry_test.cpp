@@ -15,7 +15,7 @@ static int fails = 0;
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); fails++; } } while (0)
 
 static const int64_t kNow = 1792000000;
-static const int64_t kAge = 24 * 3600;
+static const int64_t kAge = 7 * 24 * 3600;
 
 // timeOk, externalOk, now, last, lastPlausible, faultSeen
 static bool carry(int64_t last, bool timeOk = true, bool extOk = true, bool lastPlausible = true, bool fault = false) {
@@ -31,6 +31,7 @@ static void predicateTable() {
   CHECK(!carry(0));                                 // never synced / revoked
   CHECK(!carry(kNow + 1));                          // stamp in the future
   CHECK(carry(kNow));                               // age 0
+  CHECK(carry(kNow - (24 * 3600 + 1)));             // past the 24 h resync cadence
   CHECK(carry(kNow - (kAge - 1)));                  // N-1
   CHECK(!carry(kNow - kAge));                       // N
   CHECK(!carry(kNow - (kAge + 1)));                 // N+1
