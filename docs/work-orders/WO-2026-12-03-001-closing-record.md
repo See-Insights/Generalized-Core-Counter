@@ -1,6 +1,6 @@
 # WO-2026-12-03-001: closing record (clock trust carries for days without the cloud, RC2)
 
-**Outcome (3 Dec 2026):** Stage 8 PASS (architect): the diff matches the WO. Merge is **HOLD until the Dev-14 bench** (Bench section of the WO; grading Mon 7 Dec). Branch `wo/2026-12-03-001-clock-carry-days`; base `6f83258`; reviewed code `47ba390`; fix commit `5e0a251`.
+**Outcome (3 Dec 2026):** Stage 8 PASS (architect): the diff matches the WO. Merge was **HOLD until the Dev-14 bench**; the bench passed on 7 Dec (see "Bench result"). Branch `wo/2026-12-03-001-clock-carry-days`; base `6f83258`; reviewed code `47ba390`; fix commit `5e0a251`.
 
 ## Budget versus actual
 | Item | Budget (`src/`) | Raised to | Actual net `src/` | Tests |
@@ -18,5 +18,13 @@
 ## Accepted limits and rulings carried
 Worst-case drift about 2.5 min at 7 days; `lastConnectionAgeSec` offset is telemetry only; no `flushNow()` on a granted stamp (a lost grant fails safe; the bench covers persistence); HIBERNATE default stays off; nothing flashed or bench-tested yet.
 
+## Bench result (7 Dec 2026)
+**Bench verdict: PASS on the WO goal (architect, 7 Dec 2026).** Dev-14, image 5091 (`v50.2-CLOCKCARRY-BENCH-ONLY`), antenna off from 4 Dec 08:12Z to 6 Dec 23:55Z; sync at 06:17:12Z on 4 Dec (`correctionSec=0`). The serial evidence is sufficient.
+- **Closes:** the 4, 5 and 6 Dec 14:00Z close connects each failed (CELLULAR_ACQUIRE at about 14:11Z), then the serial stayed dark for 7.8 h and the unit booted at 21:59:54Z or 22:00:02Z (hibernate wake).
+- **Key nights:** night 2 (5 Dec close, 31.7 h after the sync) and night 3 (6 Dec close, 55.7 h) both hibernated; an untrusted clock would have napped every 5-10 min. No `Occ: untrusted` line and no `ClockResync` over about 66 h, so the carry was unbroken.
+- **Other boots, all explained:** the 4 Dec 06:15Z USB flash; the failsafe stage 2 at 11:05:24Z on 4 Dec and stage 3 at about 01:00Z on 5 Dec (timing from the code constants; reset reasons not yet confirmed); the three 22:00Z hibernate wakes.
+- **Not in the serial:** this build logs neither `openness=Closed` nor HIBERNATE at the close; the night-sleep branch is shown by the dark gap and the boot. Logging it is an RC2 candidate (one-place map, Sleep backlog).
+- **Replay: confirmation pending.** Not yet graded: the replayed `status` events (30/0 with `hibernateCount` and in-window `sleepError`). Dev-14 reconnected at 23:55Z on 6 Dec but was in a connect hold (about 01:31Z), with about 280 events queued and about 37 draining per connect. Grade them when they arrive; raise a separate finding only if `sleepError` or `hibernateCount` look wrong.
+
 ## Open
-Bench (Chip): Dev-14, antenna off for three nights (Fri, Sat, Sun 14:00Z closes), graded Mon 7 Dec per the WO's Bench section. The PR is held until it passes.
+PR #259: HOLD removed from the title after the bench PASS; Chip merges. Replay confirmation as above (a finding only if the values look wrong).
