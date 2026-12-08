@@ -102,8 +102,11 @@ void publishData(time_t stampOverride) {
   // (and MEASUREMENT) keeps resets before alerts and the end-of-previous-hour timestamp.
   const bool occupancyMode = sensorMode == SystemConfig::OCCUPANCY;
   const unsigned long timeStampValue = occupancyMode ? (stampOverride != 0 ? (unsigned long)stampOverride : nowStampSec) : endOfPrevHourStampSec;
+  // An untrusted clock sends no timestamp; Ubidots then stamps the report on arrival.
+  char stampMember[32] = "";
+  if (Clock::isTrusted()) snprintf(stampMember, sizeof(stampMember), ",\"timestamp\":%lu000", timeStampValue);
   snprintf(data, sizeof(data),
-           "{%s\"battery\":%4.2f,\"vc\":%.2f,\"key1\":\"%s\",\"temp\":%4.2f,\"%s\":%i,\"%s\":%i,\"connecttime\":%i,\"fh\":%lu,\"lfb\":%lu,\"cyc\":%lu,\"slp\":%lu,\"timestamp\":%lu000}",
+           "{%s\"battery\":%4.2f,\"vc\":%.2f,\"key1\":\"%s\",\"temp\":%4.2f,\"%s\":%i,\"%s\":%i,\"connecttime\":%i,\"fh\":%lu,\"lfb\":%lu,\"cyc\":%lu,\"slp\":%lu%s}",
            sensorFields,
            stateOfCharge,
            (double)vc,
@@ -116,7 +119,7 @@ void publishData(time_t stampOverride) {
            SystemConfig::get_lastConnectionDuration(),
            (unsigned long)System.freeMemory(), (unsigned long)rtInfo.largest_free_block_heap,
            (unsigned long)AwakeCycles::cycles, (unsigned long)AwakeCycles::sleeps,
-           timeStampValue);
+           stampMember);
 
   // Get webhook name from cloud configuration (with fallback to convention)
   const char *webhookName = Cloud::instance().getWebhookName();

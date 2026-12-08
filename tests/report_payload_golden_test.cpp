@@ -35,6 +35,7 @@ struct In {
   int8_t alert = 7; uint8_t resets = 3; uint16_t conn = 45; bool occ = true; uint32_t occSec = 7384;
   uint16_t hourly = 12, daily = 88; uint32_t freeMem = 61234, lfb = 40960, cycles = 5, sleeps = 3;
   const char *name = "my-hook"; bool queued = true;
+  bool trusted = true;
   bool built = true; uint8_t stype = 1;  // sensor built at boot (false = closed boot); configured SensorType
 };
 static In in;
@@ -46,6 +47,7 @@ static const char *const cn[NC] = {"Time.now", "Time.minute", "Time.second", "fr
   "get_totalOccupiedSeconds", "get_hourlyCount", "get_dailyCount", "get_internalTempC", "getWebhookName",
   "publish", "setAppBreadcrumb", "SensorSettings::get_sensorType"};
 static int calls[NC];
+struct Clock { static bool isTrusted() { return in.trusted; } };
 
 // Device OS values (lib/StorageHelperRK/automated-test/UnitTestLib/Particle.h:203-206).
 struct PublishFlags { uint8_t v; constexpr PublishFlags(uint8_t x = 0) : v(x) {} };
@@ -172,6 +174,15 @@ int main(int argc, char **argv) {
       printf("FAIL %s: name/flags/return/length/heap (%p f1=%u f2=%u len=%zu heap=%ld)\n", vec.id.c_str(), (const void *)obs.name, obs.f1, obs.f2, obs.len, heapUsed); fails++; }
     char head[160]; snprintf(head, sizeof head, "%s|%s|%u|%u|%zu|%d|", vec.id.c_str(), obs.name, obs.f1, obs.f2, obs.len, queued);
     got.push_back(std::string(head) + obs.data);
+    // Untrusted clock: the same report minus the ,"timestamp":...000 member, in every mode and with stampOverride.
+    std::string trustedData = obs.data;
+    const size_t at = trustedData.rfind(",\"timestamp\":");
+    const bool truncated = trustedData.back() != '}';  // the 1e29+ temp sweep overflows 255 bytes; nothing to strip
+    in.trusted = false; obs = Obs{};
+    run(vec.in.stamp);
+    if (truncated ? strstr(obs.data, "timestamp") != nullptr : at == std::string::npos ||
+        std::string(obs.data) != trustedData.substr(0, at) + "}" || strstr(obs.data, "timestamp")) {
+      printf("FAIL %s: untrusted payload %s\n", vec.id.c_str(), obs.data); fails++; }
   }
   if (dump) { for (auto &l : got) puts(l.c_str()); return fails ? 1 : 0; }
   std::ifstream f(argc > 1 ? argv[1] : ""); std::string line;
