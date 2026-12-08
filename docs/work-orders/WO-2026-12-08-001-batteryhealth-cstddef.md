@@ -48,4 +48,11 @@ Revert the one-line include.
 
 | Item | Budget | Raised to (reason) | Actual net `src/` lines | Tests |
 |---|---|---|---|---|
-| A | ≤ +1 (cap +2) | — | _filled at close_ | _filled at close_ |
+| A | ≤ +1 (cap +2) | — | +1 | no test changes; the 6 affected tests pass |
+
+## Results (8 Dec 2026)
+
+- **Stage 6:** Copilot CLI 1.0.121, `claude-sonnet-5.5`, reasoning low. Diff: `src/power/BatteryHealth.cpp` +1 / −0. Copilot ran `battery_health_test.sh` and `power_tier_test.sh`: both pass. No deviations reported.
+- **Dispatch deviation (controller):** §4's `--add-dir ~/.particle/toolchains` was dropped; the CLI rejected it because the directory did not exist when the dispatch ran. It only serves the local Device OS build, which this dispatch skipped.
+- **Full host suite (Claude Code), sh via zsh, py via python3: 129/131.** The Device OS 6.4.1/6.6.0 and gcc-arm 10.2.1 toolchains were installed on the Mac mini (11:10) while the suite ran, so the 3 tests expected to fail on missing 6.6.0 headers passed. 2 tests failed for an unrelated environment reason: `facade_header_isolation_test.py` and `persisted_layout_preservation_test.py` run `~/.particle/toolchains/gcc-arm/10.2.1/bin/arm-none-eabi-g++`, which is an x86_64 binary; this arm64 machine has no Rosetta (`OSError: [Errno 86] Bad CPU type in executable`). Neither test involves `BatteryHealth`. The 6 tests in the problem statement all pass.
+- **Stage 7:** waived (Chip): header include, no behaviour change.
