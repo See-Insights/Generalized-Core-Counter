@@ -188,7 +188,7 @@ Not ranked because it is configuration: a trail counter left on `sensorMode` 1 o
 ## (b) UNKNOWN items that need bench or fleet evidence
 
 1. Does Device OS run the attached `pirISR` on a ULP wake from `intPin`? One PIR pulse into a sleeping COUNTING device: does hourly rise by 1 or 2? (Modes:180-183; PIRh:66-87.)
-2. What does Ubidots do with two dots that share a timestamp on `hourly` (replace or keep both)?
+2. ~~What does Ubidots do with two dots that share a timestamp on `hourly` (replace or keep both)?~~ **Answered:** Ubidots overwrites a dot with an identical timestamp (tested 8 Dec): two GCC reports for the same clock hour (both xx:59:59) keep only the second.
 3. The counting product's webhook: its name, whether the request template passes fields by name, and how it treats `vc`, `fh`, `lfb`, `cyc`, `slp`, a decimal `battery` and a Celsius `temp`.
 4. Worst-case length of the GCC payload against the 256-byte buffer (RP:57, :104): the hand estimate is about 235 bytes; not measured.
 5. Whether a power loss or OTA can invalidate `/usr/current.dat` and zero the day's counts (StorageHelperRK validation not read).
