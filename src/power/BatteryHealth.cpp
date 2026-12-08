@@ -1,6 +1,7 @@
 #include "power/BatteryHealth.h"
 
 #include <cmath>
+#include <cstddef>
 
 namespace BatteryHealth {
 
