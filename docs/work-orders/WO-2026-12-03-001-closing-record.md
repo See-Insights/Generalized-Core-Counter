@@ -24,7 +24,21 @@ Worst-case drift about 2.5 min at 7 days; `lastConnectionAgeSec` offset is telem
 - **Key nights:** night 2 (5 Dec close, 31.7 h after the sync) and night 3 (6 Dec close, 55.7 h) both hibernated; an untrusted clock would have napped every 5-10 min. No `Occ: untrusted` line and no `ClockResync` over about 66 h, so the carry was unbroken.
 - **Other boots, all explained:** the 4 Dec 06:15Z USB flash; the failsafe stage 2 at 11:05:24Z on 4 Dec and stage 3 at about 01:00Z on 5 Dec (timing from the code constants; reset reasons not yet confirmed); the three 22:00Z hibernate wakes.
 - **Not in the serial:** this build logs neither `openness=Closed` nor HIBERNATE at the close; the night-sleep branch is shown by the dark gap and the boot. Logging it is an RC2 candidate (one-place map, Sleep backlog).
-- **Replay: confirmation pending.** Not yet graded: the replayed `status` events (30/0 with `hibernateCount` and in-window `sleepError`). Dev-14 reconnected at 23:55Z on 6 Dec but was in a connect hold (about 01:31Z), with about 280 events queued and about 37 draining per connect. Grade them when they arrive; raise a separate finding only if `sleepError` or `hibernateCount` look wrong.
+- **Replay: graded 8 Dec 2026 (Claude Code): no finding.** Replayed `status` events from S3 (`particle-events/2026-12-07/status/e00fce688e592afaf23ac4fb/`), each paired with a `hibernate_wake`:
+
+  | Published (7 Dec, Z) | reset | `actualSleep` s | `sleepError` s | `hibernateCount` | `lastConnectionAgeSec` | Wake it reports |
+  |---|---|---|---|---|---|---|
+  | 01:43:43 | 30/0 | 28142 | 2 | 10 | 50099 | 4 Dec 22:00Z |
+  | 02:01:14 | 30/0 | 28141 | 1 | 1 | 136500 | 5 Dec 22:00Z |
+  | 02:12:05 | 30/0 | 28141 | 1 | 2 | 222920 | 6 Dec 22:00Z |
+  | 02:20:51 | 30/0 | 28141 | 1 | 2 | 222920 | duplicate of 02:12:05 |
+  | 22:00:56 (live) | 30/0 | 28799 | 1 | 3 | 28822 | 7 Dec 22:00Z |
+
+  - `sleepError` is 1-2 s on every wake, in window.
+  - `hibernateCount` goes 10, then 1, 2, 3. The drop follows the stage-3 power-off (`resetReason` 40, `status` at 01:50:29Z, `failsafeStage` 3): the count lives in retained RAM (`HibernateCycle.cpp:85`), so a power-off clears it. Expected.
+  - The three replayed wakes are 86,400 s apart by `lastConnectionAgeSec`, one per night.
+  - **02:20:51Z is a delivery duplicate, not a second wake.** It is byte-identical to 02:12:05Z and has no `hibernate_wake` partner. Dev-14's serial shows no reboot between them (uptime 15117043 → 15629501 ms): the link failed 2 s after the 02:12 publish (`GateFail: reason=queue`, `PPP link failed: error 5`), and the queue resent the event at the next connect (02:20:48Z, `q=33`). The cloud received it once already and the device saw no ACK, which is the at-least-once behaviour of `WITH_ACK`. Inference from timing; not a firmware fault. Not a finding.
+  - Also seen: 01:42:59Z `status` 140/2 (the stage-2 user reset, `failsafeStage` 2) and 01:50:29Z 40/0 (stage 3), which confirms the reset reasons the bench section left unconfirmed.
 
 ## Open
-PR #259: HOLD removed from the title after the bench PASS; Chip merges. Replay confirmation as above (a finding only if the values look wrong).
+PR #259 merged. Replay confirmed 8 Dec 2026 (no finding; see Bench result). Nothing open.
