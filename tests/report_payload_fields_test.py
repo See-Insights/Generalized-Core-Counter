@@ -98,7 +98,7 @@ def formats(text, pir_text):
     common = found[0].replace('\\"', '"')
     # WO-2026-12-07-001: the timestamp member is a trailing %s, empty when the clock is untrusted.
     stamp_src = '",\\"timestamp\\":%lu000"'
-    if not common.endswith('"slp":%lu%s}') or "if (Clock::isTrusted()) snprintf(stampMember" not in body or stamp_src not in body:
+    if not common.endswith('"slp":%lu%s}') or "if (trustedBefore && Clock::isTrusted()) snprintf(stampMember" not in body or stamp_src not in body:
         sys.exit("EXTRACT_FAILED: timestamp is not a conditional trailing member")
     common = common[:-len("%s}")] + ',"timestamp":%lu000}'
     prefixes = [p.replace('\\"', '"') for p in

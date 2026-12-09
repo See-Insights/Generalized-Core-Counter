@@ -63,6 +63,7 @@ void publishData(time_t stampOverride) {
   //   if multiple publishes happen within the same hour.
   // - Counting mode: keep the legacy "end of previous hour" timestamp so
   //   hourly bucket aggregation behavior remains unchanged.
+  const bool trustedBefore = Clock::isTrusted();
   const unsigned long nowStampSec = Time.now();
   const unsigned long endOfPrevHourStampSec = nowStampSec - (Time.minute() * 60L + Time.second() + 1L);
 
@@ -104,7 +105,7 @@ void publishData(time_t stampOverride) {
   const unsigned long timeStampValue = occupancyMode ? (stampOverride != 0 ? (unsigned long)stampOverride : nowStampSec) : endOfPrevHourStampSec;
   // An untrusted clock sends no timestamp; Ubidots then stamps the report on arrival.
   char stampMember[32] = "";
-  if (Clock::isTrusted()) snprintf(stampMember, sizeof(stampMember), ",\"timestamp\":%lu000", timeStampValue);
+  if (trustedBefore && Clock::isTrusted()) snprintf(stampMember, sizeof(stampMember), ",\"timestamp\":%lu000", timeStampValue);
   snprintf(data, sizeof(data),
            "{%s\"battery\":%4.2f,\"vc\":%.2f,\"key1\":\"%s\",\"temp\":%4.2f,\"%s\":%i,\"%s\":%i,\"connecttime\":%i,\"fh\":%lu,\"lfb\":%lu,\"cyc\":%lu,\"slp\":%lu%s}",
            sensorFields,

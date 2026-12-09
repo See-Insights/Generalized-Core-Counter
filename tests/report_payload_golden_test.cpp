@@ -35,7 +35,7 @@ struct In {
   int8_t alert = 7; uint8_t resets = 3; uint16_t conn = 45; bool occ = true; uint32_t occSec = 7384;
   uint16_t hourly = 12, daily = 88; uint32_t freeMem = 61234, lfb = 40960, cycles = 5, sleeps = 3;
   const char *name = "my-hook"; bool queued = true;
-  bool trusted = true;
+  bool trusted = true; int trustAfterNow = -1;  // >= 0: trust flips to this when Time.now() is sampled
   bool built = true; uint8_t stype = 1;  // sensor built at boot (false = closed boot); configured SensorType
 };
 static In in;
@@ -54,7 +54,7 @@ struct PublishFlags { uint8_t v; constexpr PublishFlags(uint8_t x = 0) : v(x) {}
 constexpr PublishFlags operator|(PublishFlags a, PublishFlags b) { return PublishFlags(a.v | b.v); }
 __attribute__((unused)) const PublishFlags PRIVATE(0x1), WITH_ACK(0x8);
 
-static struct { time_t now() { ++calls[NOW]; return 1791200000; } int minute() { ++calls[MIN]; return in.minute; }
+static struct { time_t now() { ++calls[NOW]; if (in.trustAfterNow >= 0) in.trusted = in.trustAfterNow; return 1791200000; } int minute() { ++calls[MIN]; return in.minute; }
                 int second() { ++calls[SEC]; return in.second; } } Time;
 static struct { uint32_t freeMemory() { ++calls[FREE]; return in.freeMem; } } System;
 struct runtime_info_t { uint16_t size; uint32_t largest_free_block_heap; };
@@ -183,6 +183,14 @@ int main(int argc, char **argv) {
     if (truncated ? strstr(obs.data, "timestamp") != nullptr : at == std::string::npos ||
         std::string(obs.data) != trustedData.substr(0, at) + "}" || strstr(obs.data, "timestamp")) {
       printf("FAIL %s: untrusted payload %s\n", vec.id.c_str(), obs.data); fails++; }
+  }
+  // Trust changing within one call (a cloud sync lands between the time sample and the check): no timestamp either way.
+  for (int before = 0; before < 2; before++) for (int m = 0; m < 3; m++) {
+    in = In(); in.mode = m; in.trusted = before; in.trustAfterNow = !before; obs = Obs{};
+    SensorManager::instance()._sensor = &PIRSensor::instance();
+    run(0);
+    if (!strstr(obs.data, "\"slp\"") || strstr(obs.data, "timestamp")) {
+      printf("FAIL trust %d->%d mode %d: %s\n", before, !before, m, obs.data); fails++; }
   }
   if (dump) { for (auto &l : got) puts(l.c_str()); return fails ? 1 : 0; }
   std::ifstream f(argc > 1 ? argv[1] : ""); std::string line;
