@@ -25,3 +25,5 @@ Branch `wo/2026-12-07-001-untrusted-report-stamp`; base `09b1d95`; reviewed code
 
 ## Bench (Amendment 2): pending
 **Controller note (9 Dec):** the carry age alone does not make a running unit untrusted. Trust is a sync within 24 h on the current boot (`kMaxSyncAgeMs`, `Clock.cpp:488`) **or** the carry. The run therefore adds one step the amendment does not list: **reset Dev-14 after the antenna is off**, so the new boot has only the carry. The image is exactly as ruled.
+
+**Image:** `bench/2026-12-09-nostamp-5095-NEVER-RELEASE` at `58c4ff6`; CI run `48209794390`; `firmware-boron-6.6.0.bin`, 152618 B, SHA-256 `63ffac6b1bf61885175a12ffcc67d1bdc2b1f07ffe654aa2bc369a3528010b4a`; product 13 at version 5095, `v50.2-NOSTAMP-BENCH-ONLY`; the 3600 compare is in `isClockTrusted()` in the CI ELF. **PR:** #264 (draft, HOLD until bench).
