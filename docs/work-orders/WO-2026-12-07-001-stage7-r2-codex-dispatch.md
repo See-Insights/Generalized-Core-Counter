@@ -19,3 +19,5 @@ Controller measured in a clean worktree: suite 135/135; build text/data/bss 1513
 4. **Budget, build, linkage:** one local build with a fresh `BUILD_PATH_BASE`; the new check is in the linked ELF.
 
 Report the mutation table, the model and reasoning level actually run, and the interpreter line.
+
+**SHA check:** `HEAD` is later than the SHA under review only by commits that add or edit this dispatch file. Confirm with `git diff adf2512 HEAD --stat`, then quote the `UNDER REVIEW` SHA.
