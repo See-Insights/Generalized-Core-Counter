@@ -53,8 +53,14 @@ void logTimeDiag(bool isOpen) {
   // says Unknown" - the acceptance evidence Step 3b's bench run looks for.
   const int opennessCode = static_cast<int>(Clock::openness());
 
-  Log.info("TimeDiag: tz=%s valid=%d epoch=%lu utc=%04d-%02d-%02d %02d:%02d:%02d local=%04d-%02d-%02d %02d:%02d:%02d open=%d close=%d isOpen=%d trusted=%d openness=%d syncAgeMs=%lu lastSyncEpoch=%ld",
-           tz,
+  Log.info("TimeDiag: trusted=%d openness=%d isOpen=%d syncAgeMs=%lu lastSyncEpoch=%ld open=%d close=%d valid=%d epoch=%lu utc=%04d-%02d-%02d %02d:%02d:%02d local=%04d-%02d-%02d %02d:%02d:%02d tz=%s",
+           clockTrusted ? 1 : 0,
+           opennessCode,
+           isOpen ? 1 : 0,
+           (unsigned long)reportedSyncAgeMs(),
+           (long)lastTimeSyncEpoch,
+           (int)SystemConfig::get_openTime(),
+           (int)SystemConfig::get_closeTime(),
            timeValid ? 1 : 0,
            (unsigned long)epoch,
            utcTm.tm_year + 1900,
@@ -69,11 +75,5 @@ void logTimeDiag(bool isOpen) {
            localHour,
            localMinute,
            localSecond,
-           (int)SystemConfig::get_openTime(),
-           (int)SystemConfig::get_closeTime(),
-           isOpen ? 1 : 0,
-           clockTrusted ? 1 : 0,
-           opennessCode,
-           (unsigned long)reportedSyncAgeMs(),
-           (long)lastTimeSyncEpoch);
+           tz);
 }
