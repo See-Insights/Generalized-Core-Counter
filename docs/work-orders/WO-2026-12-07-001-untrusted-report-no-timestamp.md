@@ -59,3 +59,19 @@ A counter must never publish a report stamped with a time it hasn't confirmed. W
 
 ## Rollback
 Revert the PR. No persisted layout or ledger changes.
+
+## Amendment 1 (architect, 9 Dec 2026): Stage 7 round 1 finding F1, fixed in one last round (round 2 of 2)
+
+Stage 7 round 1 (`3517d2f`): NOT VERIFIED, 1 Medium (`src/`). `publishData()` samples `Time.now()` before it checks `Clock::isTrusted()`, so a cloud sync between the two publishes the old, untrusted time (`WO-2026-12-07-001-stage7-r1-verdict.md`).
+
+- **Fix:** capture trust before sampling the time, and require it both before and after.
+- **Tests:** add the false→true and true→false cases.
+- **Budget:** `src/` **+4** net for the WO (target +4, cap +8).
+- **Agents:** Stage 6 Copilot, standard model, medium reasoning. Stage 7 round 2 Codex, top model, high. It is the last round: anything above Low comes back to the architect.
+
+## Amendment 2 (architect, 9 Dec 2026): bench route (replaces the 7-day run in "Bench")
+
+- **Image:** bench-only, on a `bench/…-NEVER-RELEASE` branch, with `kMaxCarryAgeSec = 3600`. That change stays on that branch and is never merged.
+- **Run (Chip, Dev-14):** flash (USB is fine), get a fresh sync, antenna off for about 2 h, then back on.
+- **Pass:** reports built after the first hour have no `timestamp` in the archive and land in Ubidots at their arrival time; first-hour reports keep theirs.
+- **When:** Chip gets the flash steps once Stage 7 passes.
