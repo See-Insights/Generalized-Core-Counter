@@ -559,6 +559,10 @@ def main() -> None:
     )
     if "trusted=%d" not in time_diag_fn or "syncAgeMs=%lu" not in time_diag_fn:
         fail("logTimeDiag()'s TimeDiag: line must report trusted=/syncAgeMs= (item 9)")
+    diag_fmt = time_diag_fn[time_diag_fn.index("TimeDiag:"):]
+    tz_pos = diag_fmt.find("tz=%s")
+    if tz_pos < 0 or not (0 <= diag_fmt.find("trusted=%d") < tz_pos and 0 <= diag_fmt.find("openness=%d") < tz_pos):
+        fail("logTimeDiag() format must put trusted=%d and openness=%d before tz=%s (WO-2026-12-09-001)")
     if "isClockTrusted()" not in time_diag_fn:
         fail("logTimeDiag() must compute its trust field via isClockTrusted()")
     if "Particle.timeSyncedLast()" in strip_line_comments(time_diag_fn):
