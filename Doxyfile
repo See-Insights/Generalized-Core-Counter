@@ -2,7 +2,7 @@
 
 PROJECT_NAME           = "Generalized-Core-Counter"
 PROJECT_BRIEF          = "Particle-based generalized core counter firmware"
-PROJECT_NUMBER         = "v50.2"
+PROJECT_NUMBER         = "v50.3"
 
 # Where to put generated docs
 OUTPUT_DIRECTORY       = docs

@@ -16,6 +16,12 @@ All notable changes to this project will be documented in this file.
 
 - (none)
 
+## [v50.3] - 2026-12-11
+
+### Changed
+
+- Clock trust carries for days without the cloud (#259), alert reporting (#231), occupancy debounce default 300000 ms (#232), BatteryHealth cstddef build fix (#261), no report timestamp while the clock is untrusted (#264), TimeDiag trusted=/openness= first (#266), last HIBERNATE result in the device-status ledger (#268)
+
 ## [v50.2] - 2026-11-30
 
 ### Changed
