@@ -68,8 +68,21 @@ Revert the PR. The ledger field disappears, and no consumer depends on it.
 
 1. Remove `startup.firmware` from the status payload (a duplicate of `firmware.version`).
 2. `hib` is `"hib":["<code>",<epoch>]`, a 2-item array, text code first.
-3. Expected worst case: 873/896.
+3. Expected worst case: **893/896** (corrected 11 Dec under Amendment 3 from the architect's 873; Claude Code's measurement on Copilot's real-writer fixture with `startup.firmware` removed, a 24-character version and `"hib":["sleep_returned",1796955111]`).
 4. The worst-case fixture uses a 24-character version string and must pass under 896.
 5. The cap stays 896. Backlog line added to the one-place map (`docs/reviews/2026-11-19-one-place-map.md`, area 7): "status payload at cap — review status ledger contents after GA".
 
 Gate (Claude Code, 11 Dec): no code in `particle-fleet-operations` (`d920862`), `particle-fleet-operations-deploy` (`f91dab3`) or `fleet-pulse-display` (`0ff42e8`) reads `startup.firmware`; fleet-ops reads only `startup.resetCount` (`lambda/src/storage/current-state.ts:473`, type `lambda/src/types/index.ts:357`). Passed.
+
+## Amendment 3 (architect, 11 Dec 2026): worst-case fixture, `startup.deviceOS`
+
+1. The worst-case fixture uses, field by field, the widest value the code can produce (realistic maxima, e.g. `syncAgeSec` 4294967, `elapsedMs` bounded by the connect budget; -1 only where it is the widest), plus the 24-character version.
+2. Also remove `startup.deviceOS` (static per build).
+3. `hib` stays `["<code>",<epoch>]`.
+4. If the realistic worst case exceeds 896, stop: no further trimming; a cap-raise WO follows.
+
+Amendment 2 item 3's 873 is corrected above to the measured 893.
+
+**Gate (Claude Code, 11 Dec): FAILED, Stage 6 not resumed.** `particle-fleet-operations` (`f91dab3`) reads `startup.deviceOS`: `tools/telemetry:1345`, the last fallback in `extractDeviceOsVersion()`. Before it come `particle.system_firmware_version`, `particle.systemFirmwareVersion`, `particle.firmware_version`, `particle.firmwareVersion` and the status-ledger paths `system.firmwareVersion` and `deviceOS.version`. The function feeds the summary's `deviceOs` distribution (`:1133`) and the `DEVICE OS` column (`:1481`). Same code in `particle-fleet-operations-deploy` (`f91dab3`); none in `fleet-pulse-display` (`0ff42e8`).
+
+**Worst case (Claude Code's arithmetic from Copilot's 857 B real-writer fixture, not yet a test run):** `startup.firmware` removed −19; 24-character version +19; `configuredIntervalSec` at 65535 (a `uint16_t` setting, `Config.cpp:141`) instead of 4294967295 −5; `effectiveIntervalSec` at 65535 × 12 = 786420 (largest battery multiplier) −4; `elapsedMs` at 660024 (the connect budget, as Dev-14 logged 11 Dec) +4; `syncAgeSec` at 4294967 +5; `hib` +36. **Result: 893/896 with `startup.deviceOS` kept; 874/896 with it removed.** Both fit, so item 2 is not needed for size; the margin with it kept is 2 B (`dataSize()` must stay below 896).
