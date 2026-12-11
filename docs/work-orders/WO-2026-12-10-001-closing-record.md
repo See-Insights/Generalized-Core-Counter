@@ -1,6 +1,6 @@
 # WO-2026-12-10-001 closing record: last HIBERNATE result in the device-status ledger
 
-Branch `wo/2026-12-10-001-hibernate-result`; base `7c9bacf` (`src/` = `main` `3c74cc2`). Status: **Stage 7 VERIFIED (round 2, `a2814d7`); awaiting Stage 8 (architect).**
+Branch `wo/2026-12-10-001-hibernate-result`; base `7c9bacf` (`src/` = `main` `3c74cc2`). Status: **Stage 8 PASS (architect, 11 Dec 2026, on `b697567`).** PR opened (ready for review).
 
 ## Stages
 - **Step 0** (`3947626`): two blockers, ruled in Amendment 1 (`ok` on the wake boot; `hib` field and the null `osc` keys removed).
@@ -23,7 +23,11 @@ Option 1 approved: the helper becomes C++17 inline variables (Device OS 6.6.0 bu
 - **Fix round 3** (Copilot `gpt-5.6-sol`, medium; committed with round 2's changes as `a2814d7`): inline-variable helper; `src/` +26/−10, **+16 net** (cap +16); worst case 867/896; host suite 133/133 (seven need git history, so run in the checkout; thermal on a clean copy); DOS 6.6.0 text/data/bss 151324/1114/2264 vs base 151316/1114/2256, five warnings each, none new.
 - **Stage 7 round 2** (Codex `gpt-6-astra`, high; dispatch `24be778`): **VERIFIED**, 0 High, 0 Medium, 0 Low. F1–F3 closed. Storage: one instance each in `.bss` (`lastResultCode` 2003d728, `lastResultAt` 2003d720), all codes static string literals, application thread only; publisher read sound; nine sites correct; `ok` after `ensureBound` and `classifyWake`; shim removed with every base check kept; 15 mutations caught; same builds and warnings. Verdict: `WO-2026-12-10-001-stage7-r2-verdict.md`.
 
+## Stage 8 (architect, 11 Dec 2026): PASS on `b697567`
+- `src/` net +16, at the cap.
+- **Log text change (by ruling):** at the five replaced sites, `HibernateDiag: fail=<reason>` (and the `HIBERNATE bypass: wake pin held low…` warning) became `HIBERNATE: result=<code>` (`disabled`, `device_os`, `rtc_not_set`, `rtc_read`, `wake_pin_low`). The four sites with runtime values keep their original lines (`HibernateDiag: fail=duration requested=…`, `HibernateDiag: fail=rtc_invalid epoch=…`, `HIBERNATE sleep failed err=…`, `HibernateWake: reason=…`) followed by `HIBERNATE: result=<code>`. Serial readers looking for the old text must use the new one.
+
 ## Open after merge
-- Bench (WO "Bench"): Dev-14 Night 1 `hib` `["ok",…]`; forced skip with `modes.enableHibernateSleep` false shows `disabled`.
+- **Bench moved into the RC2 bench on Dev-14:** Night 1 shows `hib` `["ok",…]`; one night with `modes.enableHibernateSleep` false shows `["disabled",…]`.
 - Fleet-ops thread: `tools/telemetry:1345` reads the removed `startup.deviceOS` (accepted loss); cleanup there.
 - One-place map backlog: status payload at cap; review status ledger contents after GA.
