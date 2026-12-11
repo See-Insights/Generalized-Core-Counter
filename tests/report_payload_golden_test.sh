@@ -131,6 +131,10 @@ mutate "activeSensor consults factory over built sensor" '("if (_sensor) return 
 mutate "key1 Discharging renamed" '("\"Discharging\"", "\"Discharge\"")'
 mutate "PRIVATE dropped from flags" '("PRIVATE | WITH_ACK", "WITH_ACK")'
 mutate "event name changed" '("Cloud::instance().getWebhookName()", "\"wrong-event\"")'
+mutate "timestamp always omitted" '("if (trustedBefore && Clock::isTrusted()) snprintf", "if (false && trustedBefore) snprintf")'
+mutate "timestamp never omitted" '("if (trustedBefore && Clock::isTrusted()) snprintf", "if (true || trustedBefore) snprintf")'
+mutate "trust checked only after the time sample" '("if (trustedBefore && Clock::isTrusted()) snprintf", "(void)trustedBefore; if (Clock::isTrusted()) snprintf")'
+mutate "trust checked only before the time sample" '("if (trustedBefore && Clock::isTrusted()) snprintf", "if (trustedBefore) snprintf")'
 mutate "buffer size 256 -> 512" '("char data[256];", "char data[512];")'
 
 # A duplicated marker must fail extraction, not silently pick one.

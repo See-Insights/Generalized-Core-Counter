@@ -96,6 +96,11 @@ def formats(text, pir_text):
     if len(found) != 1:
         sys.exit("EXTRACT_FAILED: expected 1 report format string, found %d" % len(found))
     common = found[0].replace('\\"', '"')
+    # WO-2026-12-07-001: the timestamp member is a trailing %s, empty when the clock is untrusted.
+    stamp_src = '",\\"timestamp\\":%lu000"'
+    if not common.endswith('"slp":%lu%s}') or "if (trustedBefore && Clock::isTrusted()) snprintf(stampMember" not in body or stamp_src not in body:
+        sys.exit("EXTRACT_FAILED: timestamp is not a conditional trailing member")
+    common = common[:-len("%s}")] + ',"timestamp":%lu000}'
     prefixes = [p.replace('\\"', '"') for p in
                 re.findall(r'snprintf\(out, len, "((?:[^"\\]|\\.)*)"', pir_text)]
     if len(prefixes) != 2 or common.count('"%s":%i') != 2:
@@ -170,6 +175,10 @@ def main():
               % (name, VC_KEY, conv.get(VC_KEY)))
         check(isinstance(parsed.get(VC_KEY), float),
               "%s: %r parses as an unquoted JSON number" % (name, VC_KEY))
+
+        untrusted = json.loads(rendered.replace(',"timestamp":%s000' % WORST_VALUE["timestamp"], ""))
+        check("timestamp" not in untrusted and list(untrusted) == [k for k in parsed if k != "timestamp"],
+              "%s: untrusted payload is valid JSON, has no timestamp and keeps every other key in order" % name)
 
         string_keys = sorted(k for k, v in parsed.items() if isinstance(v, str))
         check(string_keys == ["key1"],
