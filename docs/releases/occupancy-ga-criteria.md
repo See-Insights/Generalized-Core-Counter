@@ -19,8 +19,8 @@ GA is declared when all four hold over one continuous 14-day soak:
 | Step | What | Gate to the next step |
 |---|---|---|
 | 1 | v50.2 (5002) on every occupancy unit. Healthy 4901 units next; Court1, ChurchSt-2 and PCKL3 after battery checks; ChurchSt-1 and ChurchSt-3 after the BRN404X swaps. | Rollout check READY for each wave |
-| 2 | RC2 = v50.3: clock trust without the cloud (AB1805 keeps time trusted for days; #257), #232 debounce default (on `main`), #231 alert reporting. Breadcrumb-28 sleep hang investigated, not necessarily fixed. | Bench soak plus wave 1 clean, same as RC1 |
-| 3 | v50.3 on every occupancy unit, then HIBERNATE default true in the product ledger. | Two clean closes with HIBERNATE on, fleet-wide |
+| 2 | RC2 = v50.3: clock trust without the cloud (AB1805 keeps time trusted for days; #257), #232 debounce default (on `main`), #231 alert reporting. | Bench soak plus wave 1 clean, same as RC1 |
+| 3 | v50.3 on every occupancy unit; breadcrumb-28 sleep hang investigated (not necessarily fixed) before HIBERNATE default true; then HIBERNATE default true in the product ledger. | Two clean closes with HIBERNATE on, fleet-wide |
 | 4 | 14-day GA soak against the criteria above. | All four criteria met: Chip declares GA |
 
 ## When the GA soak starts
