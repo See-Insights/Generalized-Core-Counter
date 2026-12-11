@@ -88,3 +88,12 @@ Amendment 2 item 3's 873 is corrected above to the measured 893.
 **Worst case (Claude Code's arithmetic from Copilot's 857 B real-writer fixture, not yet a test run):** `startup.firmware` removed −19; 24-character version +19; `configuredIntervalSec` at 65535 (a `uint16_t` setting, `Config.cpp:141`) instead of 4294967295 −5; `effectiveIntervalSec` at 65535 × 12 = 786420 (largest battery multiplier) −4; `elapsedMs` at 660024 (the connect budget, as Dev-14 logged 11 Dec) +4; `syncAgeSec` at 4294967 +5; `hib` +36. **Result: 893/896 with `startup.deviceOS` kept; 874/896 with it removed.** Both fit, so item 2 is not needed for size; the margin with it kept is 2 B (`dataSize()` must stay below 896).
 
 **Architect ruling on the gate (11 Dec 2026):** keep Amendment 3 item 2: remove `startup.deviceOS`. Losing fleet-ops' 7th fallback (`tools/telemetry:1345`) is accepted, since the `particle.*` firmware fields are always present; the fleet-ops cleanup goes to its own thread. Expected worst case **874/896**; the real-writer fixture decides.
+
+## Stage 7 fix-round rulings (architect, 11 Dec 2026)
+
+Stage 7 round 1 (`cb8514b`): VERIFIED WITH FIXES, 3 Low (F1 lambda/one-line formatting; F2 fixture `startup.resetCount`; F3 `hib` called an object).
+
+- **Pre-ruling 1:** `ok` must be recorded after the RTC restore in `setup()`; move it if not (no `at`=0 for `ok`). Controller check: it already follows `ExternalRtc::ensureBound` (`Generalized-Core-Counter.cpp:295`) and `classifyWake()` (`:752`); a structural check is added.
+- **Pre-ruling 2 (revised, superseding "unwrap lambdas, cap +14", which measured +24):** `HibernateCycle::recordResult(code)` both records the outcome and logs `HIBERNATE: result=<code>`; at each site it replaces the existing `Log` line one-for-one. Keep a site's original `Log` line only where it carries runtime values worth keeping. No lambdas; conventional formatting. **`src/` hard cap +16** (removed lines count); if over, stop and report per-site counts. This supersedes "the log text stays the same" (Change 1 and 4) for the replaced lines.
+- **Pre-ruling 3:** the sleep structural tests read the real `State_Sleep.cpp`; replace the `hibernate_result_base_delta.py` shim with updated patterns.
+- The same round applies F2 and F3. Then Stage 7 round 2 (Codex).
