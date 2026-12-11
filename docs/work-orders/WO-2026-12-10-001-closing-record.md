@@ -1,6 +1,6 @@
 # WO-2026-12-10-001 closing record: last HIBERNATE result in the device-status ledger
 
-Branch `wo/2026-12-10-001-hibernate-result`; base `7c9bacf` (`src/` = `main` `3c74cc2`). Status: **in progress (Stage 7 fix round)**.
+Branch `wo/2026-12-10-001-hibernate-result`; base `7c9bacf` (`src/` = `main` `3c74cc2`). Status: **Stage 7 VERIFIED (round 2, `a2814d7`); awaiting Stage 8 (architect).**
 
 ## Stages
 - **Step 0** (`3947626`): two blockers, ruled in Amendment 1 (`ok` on the wake boot; `hib` field and the null `osc` keys removed).
@@ -18,3 +18,12 @@ Branch `wo/2026-12-10-001-hibernate-result`; base `7c9bacf` (`src/` = `main` `3c
 
 ## Architect ruling for fix round 3 (11 Dec 2026)
 Option 1 approved: the helper becomes C++17 inline variables (Device OS 6.6.0 builds with `-std=gnu++17`, `lang-std.mk:2`): `inline const char *lastResultCode = nullptr;`, `inline time_t lastResultAt = 0;`, and `recordResult()` logging `HIBERNATE: result=<code>` then setting both, conventionally formatted, under the **+16** cap. The three original log lines with runtime values (`duration`, `rtc_invalid`, `sleep_returned`) and the `HibernateWake:` line stay. Stage 7 round 2 checks the new storage shape and the publisher read.
+
+## Fix round 3 and Stage 7 round 2
+- **Fix round 3** (Copilot `gpt-5.6-sol`, medium; committed with round 2's changes as `a2814d7`): inline-variable helper; `src/` +26/−10, **+16 net** (cap +16); worst case 867/896; host suite 133/133 (seven need git history, so run in the checkout; thermal on a clean copy); DOS 6.6.0 text/data/bss 151324/1114/2264 vs base 151316/1114/2256, five warnings each, none new.
+- **Stage 7 round 2** (Codex `gpt-6-astra`, high; dispatch `24be778`): **VERIFIED**, 0 High, 0 Medium, 0 Low. F1–F3 closed. Storage: one instance each in `.bss` (`lastResultCode` 2003d728, `lastResultAt` 2003d720), all codes static string literals, application thread only; publisher read sound; nine sites correct; `ok` after `ensureBound` and `classifyWake`; shim removed with every base check kept; 15 mutations caught; same builds and warnings. Verdict: `WO-2026-12-10-001-stage7-r2-verdict.md`.
+
+## Open after merge
+- Bench (WO "Bench"): Dev-14 Night 1 `hib` `["ok",…]`; forced skip with `modes.enableHibernateSleep` false shows `disabled`.
+- Fleet-ops thread: `tools/telemetry:1345` reads the removed `startup.deviceOS` (accepted loss); cleanup there.
+- One-place map backlog: status payload at cap; review status ledger contents after GA.
