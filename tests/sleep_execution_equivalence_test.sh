@@ -172,7 +172,8 @@ for line in "HIB eligible?" "HIB armForSleep" "HIB abandon" "EXTWDT stop" "EXTWD
             "PROGRESS SERIAL_WAIT" "POWER flushDiagBatch" "CYCLE resetOnWake" "MEASURE noteWakeFromLowPowerSleep" \
             "LOG INFO SLEEP: standby sleep returned normally; preserving modem standby" \
             "LOG WARN SLEEP: standby sleep failed; forcing modem-off reason=sleep_error err=-170" \
-            "LOG WARN HIBERNATE bypass: wake pin held low" "LOG WARN HIBERNATE sleep failed err=-170" \
+            "LOG INFO HIBERNATE: result=wake_pin_low" "LOG WARN HIBERNATE sleep failed err=-170" \
+            "LOG INFO HIBERNATE: result=sleep_returned" \
             "LOG ERROR ULTRA_LOW_POWER sleep failed err=-170" "LOG ERROR STOP sleep fallback failed" \
             "LOG ERROR All sleep attempts failed err=-170" "LOG WARN Serial did not reconnect within 30s" \
             "LOG INFO SleepCall: standby=1" "LOG WARN SleepCall: watchdog-stop failed" \

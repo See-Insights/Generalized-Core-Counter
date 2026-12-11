@@ -53,6 +53,9 @@ check "success path still sets startupHibernateStatusReady" "startupHibernateSta
 check "existing serial Log.info line for success is unchanged" \
   "Log.info(\"HibernateWake: reason=%s req=%lu actual=%lu err=%ld count=%lu\"," \
   "$gcc_src"
+check "verified wake records the generic hibernate result after its value-bearing log" \
+  "HibernateCycle::recordResult(\"ok\");" \
+  "$gcc_src"
 check "existing serial Log.info line for failure is unchanged" \
   "Log.info(\"HibernateWake: pending=1 reason=%d wake=%s rtcOk=%d\"," \
   "$gcc_src"

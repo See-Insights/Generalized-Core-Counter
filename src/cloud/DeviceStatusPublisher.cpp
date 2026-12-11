@@ -7,6 +7,7 @@
 #include "state/StateMachine.h"
 #include "reporting/ReportingPolicy.h"
 #include "time/ClockTrust.h"
+#include "time/HibernateCycle.h"
 #include "persist/CurrentReadings.h"
 #include "persist/PowerConfig.h"
 #include "persist/RecoveryState.h"
@@ -231,8 +232,6 @@ bool Cloud::writeDeviceStatusToCloud(const char *source) {
     writerBase.name("startup").beginObject();
     writerBase.name("epoch").value((int)startup.epoch);
     writerBase.name("reason").value(startup.reason);
-    writerBase.name("firmware").value(startup.firmware);
-    writerBase.name("deviceOS").value(startup.deviceOS);
     writerBase.name("resetCount").value((unsigned long)startup.resetCount);
     writerBase.endObject();
     writerBase.name("power").beginObject();
@@ -310,11 +309,15 @@ bool Cloud::writeDeviceStatusToCloud(const char *source) {
         // is exactly what should hold them steady across that stretch, not
         // something to work around.
         writerBase.name("usingRC").value(startupOscUsingRC);
-        writerBase.name("oscStatus").nullValue();
-        writerBase.name("oscCtrl").nullValue();
         writerBase.name("aos").value(startupOscAos);
         writerBase.name("fos").value(startupOscFos);
         writerBase.endObject();
+    }
+    if (HibernateCycle::lastResultCode) {
+        writerBase.name("hib").beginArray();
+        writerBase.value(HibernateCycle::lastResultCode);
+        writerBase.value((int)HibernateCycle::lastResultAt);
+        writerBase.endArray();
     }
     writerBase.endObject();
 

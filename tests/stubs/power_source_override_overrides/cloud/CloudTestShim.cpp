@@ -72,7 +72,11 @@ void Cloud::noteLedgerSyncFail(uint32_t /*seq*/, int /*error*/) {}
 // harness does not compile/link. Provided only to
 // satisfy the linker; always reports "trusted" so this harness's existing
 // assertions about the rest of the status payload are unaffected.
-bool isClockTrusted() { return true; }
+bool testClockTrusted = true;
+uint32_t testReportedSyncAgeMs = 1000;
+long testLastSyncCorrectionSec = -1;
+
+bool isClockTrusted() { return testClockTrusted; }
 
 // Finding 2 (Round 4 review): DeviceStatusPublisher.cpp now also calls the
 // real observedTimeSyncedLastMs() defined in Generalized-Core-Counter.cpp,
@@ -89,12 +93,12 @@ uint32_t observedTimeSyncedLastMs() { return 1000; }
 // linker; a fixed, non-sentinel value keeps this harness's status-payload
 // assertions unaffected (this harness does not itself assert on
 // syncAgeSec's numeric value - see power_source_override_test.cpp).
-uint32_t reportedSyncAgeMs() { return 1000; }
+uint32_t reportedSyncAgeMs() { return testReportedSyncAgeMs; }
 
 // WO-2026-08-31-004 Amendment A-2: DeviceStatusPublisher.cpp now also calls
 // the real Clock::lastSyncCorrectionSec() defined in time/Clock.cpp, which
 // this harness does not compile/link. Provided only to satisfy the linker;
 // this harness does not assert on correctionSec's numeric value.
 namespace Clock {
-long lastSyncCorrectionSec() { return -1; }
+long lastSyncCorrectionSec() { return testLastSyncCorrectionSec; }
 } // namespace Clock

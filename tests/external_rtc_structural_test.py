@@ -45,8 +45,8 @@ def structural(main_text, hdr_text, resetcause_text, publisher_text):
         errs.append("reset cause 8 is still declared")
     if "kLedgerSchemaVersion = 3" not in publisher_text:
         errs.append("kLedgerSchemaVersion is not 3")
-    if not re.search(r'name\("oscStatus"\)\.nullValue\(\)', publisher_text) or not re.search(r'name\("oscCtrl"\)\.nullValue\(\)', publisher_text):
-        errs.append("oscStatus/oscCtrl are not null")
+    if 'name("oscStatus")' in publisher_text or 'name("oscCtrl")' in publisher_text:
+        errs.append("oscStatus/oscCtrl are still published")
     if "startupOscStatusReg" in publisher_text or "startupOscStatusReg" in m:
         errs.append("raw osc register global still present")
     for f in ("time/Clock.cpp", "time/HibernateEligibility.cpp"):

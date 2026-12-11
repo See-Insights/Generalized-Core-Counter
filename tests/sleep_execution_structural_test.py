@@ -142,7 +142,6 @@ if not base_text:
     print("sleep_execution_structural_test: all available invariants hold")
     sys.exit(0)
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import connect_hold_base_delta  # WO-2026-11-19-001: the pure connect decision's two files, and the four session writes deleted from SleepTeardown.cpp
 changed = [rel for rel in ("src/state/SleepTeardown.h", "src/state/SleepTeardown.cpp")
            if (REPO_ROOT / rel).read_text() != connect_hold_base_delta.teardown_base(rel, git("show", f"{base}:{rel}").stdout)]

@@ -46,6 +46,7 @@ struct TestSystemStatus {
   uint8_t currentBatteryTier = 0;
   uint8_t resetCount = 0;
   time_t lastReport = 0;
+  time_t lastTimeSync = 0;
   bool verboseMode = false;
   uint16_t verboseTimeoutMin = 0;
   const char *timeZoneStrCStr = "UTC0";
@@ -81,7 +82,7 @@ struct TestSystemStatus {
   bool get_lowBatteryMode() const { return lowBatteryMode; }
   uint8_t get_resetCount() const { return resetCount; }
   time_t get_lastReport() const { return lastReport; }
-  time_t get_lastTimeSync() const { return 0; }
+  time_t get_lastTimeSync() const { return lastTimeSync; }
   bool get_verboseMode() const { return verboseMode; }
   uint16_t get_verboseTimeoutMin() const { return verboseTimeoutMin; }
   const char *get_timeZoneStrCStr() const { return timeZoneStrCStr; }

@@ -190,6 +190,14 @@ class JSONBufferWriter {
     append("}");
     return *this;
   }
+  JSONBufferWriter &beginArray() {
+    append("[");
+    return *this;
+  }
+  JSONBufferWriter &endArray() {
+    append("]");
+    return *this;
+  }
 
   JSONBufferWriter &name(const char *n) {
     lastName_ = n ? n : "";

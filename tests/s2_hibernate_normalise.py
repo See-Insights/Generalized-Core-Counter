@@ -16,6 +16,15 @@ SUBSTITUTIONS = [
     ("// WO-2026-09-16 Step 2: HibernateCycle now owns the retained\n// hibernate-cycle fields; wakeTime itself is used above for\n"
      "// ab1805.interruptAtTime() only - nothing reads it back on\n// wake (confirmed dead as a retained field), so it is not\n// passed through here.\n",
      "// HibernateCycle owns the retained hibernate-cycle fields; Device OS\n// arms the chip alarm itself from duration().\n"),
+    # Stage 7 result logging keeps the value-bearing returned-sleep log,
+    # replaces the value-free wake-pin log, and records both outcomes.
+    ('Log.warn("HIBERNATE sleep failed err=%d - falling back to ULTRA_LOW_POWER",\n'
+     '(int)hibernateResult.error());\n',
+     'Log.warn("HIBERNATE sleep failed err=%d - falling back to ULTRA_LOW_POWER",\n'
+     '(int)hibernateResult.error());\n'
+     'HibernateCycle::recordResult("sleep_returned");\n'),
+    ('Log.warn("HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER");\n',
+     'HibernateCycle::recordResult("wake_pin_low");\n'),
 ]
 
 # The chip watchdog replaces the AB1805 one at every sleep site (hibernate and ULP/STOP): (old, new, expected count in the base).
