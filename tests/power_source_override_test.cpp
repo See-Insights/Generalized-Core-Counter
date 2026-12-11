@@ -34,9 +34,15 @@
 #include "power/PowerPlatform.h"
 #include "cloud/Cloud.h"
 #include "MyPersistentData.h"
+#include "observability/StartupSnapshotRuntime.h"
+#include "observability/WakeCycleStats.h"
 #include "Particle.h"
+#include "reporting/ReportingPolicy.h"
+#include "sensors/SensorManager.h"
+#include "time/HibernateCycle.h"
 
 #include <cassert>
+#include <climits>
 #include <iostream>
 
 TestCurrentStatus testCurrent;
@@ -50,6 +56,11 @@ TestNrfPowerRegs testNrfPowerRegs;
 // observe which value the real, unmodified src/cloud/DeviceStatusPublisher.cpp
 // actually wrote for a given JSON field name (see Finding 1 test below).
 JSONFieldObserver g_statusJsonObserver;
+std::string g_lastLedgerJson;
+size_t g_lastWriterDataSize = 0;
+extern bool testClockTrusted;
+extern uint32_t testReportedSyncAgeMs;
+extern long testLastSyncCorrectionSec;
 
 // WO-2026-08-31-004 Amendment A (cloud follow-up): required by
 // DeviceStatusPublisher.cpp's `extern` declarations of the boot-time
@@ -356,6 +367,59 @@ void testLedgerPayloadStatusLogSurfacesByteCountChange() {
   assert(Log.infoCallCount == 1);
 }
 
+void testWorstCaseStatusPayloadWithHibernateResult() {
+  resetHarness();
+  PowerPlatform::testPowerPlatformState.capabilities = {};
+  PowerPlatform::testPowerPlatformState.snapshot.source = 999;
+  PowerPlatform::testPowerPlatformState.snapshot.status = PowerAvailability::Unknown;
+  assert(PowerManager::instance().refreshInputProfile());
+
+  testSysStatus.resetCount = UINT8_MAX;
+  testSysStatus.lastReport = INT_MAX;
+  testSysStatus.lastTimeSync = INT_MAX;
+  testCurrent.socValue = 100.0f;
+  SensorManager::instance().cachedBatteryVoltageValue = -1.0f;
+  SensorManager::instance().cachedBatteryVoltageStateValue = SensorManager::VcellSampleState::Unavailable;
+  SensorManager::instance().cachedChargeStateLabelValue = "UNKNOWN";
+  SensorManager::instance().cachedSocTrustValue = BatteryHealth::SocTrust::Untrusted;
+  Observability::cycleStats().connect_result = Observability::WakeCycleStats::ConnectResult::ABORTED;
+  Observability::cycleStats().connect_duration_ms = 660024;
+  ReportingPolicyResolver::testReportingPolicy.configuredIntervalSec = 65535;
+  ReportingPolicyResolver::testReportingPolicy.effectiveIntervalSec = 786420;
+  ReportingPolicyResolver::testReportingPolicy.nextReportEpoch = INT_MAX;
+  ReportingPolicyResolver::testReportingPolicy.windowOpen = false;
+  ReportingPolicyResolver::testReportingPolicy.adjustmentReason = REPORTING_ADJUSTMENT_LOW_BATTERY;
+  ReportingPolicyResolver::testReportingPolicy.batteryTier = TIER_CONSERVING;
+  ReportingPolicyResolver::testAdjustmentReasonName = "low-battery";
+  auto &startup = const_cast<Observability::StartupSnapshot &>(Observability::currentStartupSnapshot());
+  startup.epoch = INT_MAX;
+  startup.reason = "power-management";
+  startup.resetCount = UINT32_MAX;
+  testClockTrusted = false;
+  testReportedSyncAgeMs = 4294967000UL;
+  testLastSyncCorrectionSec = INT_MIN;
+  startupOscUsingRC = false;
+  startupOscAos = false;
+  startupOscFos = false;
+
+  HibernateCycle::lastResult() = {};
+  assert(!Cloud::instance().writeDeviceStatusToCloud("worst-case-before"));
+  const std::string before = g_lastLedgerJson;
+  const size_t beforeSize = g_lastWriterDataSize;
+
+  Time.nowValue = 1796955111L;
+  HibernateCycle::recordResult("sleep_returned", [] {});
+  assert(!Cloud::instance().writeDeviceStatusToCloud("worst-case-after"));
+  const size_t afterSize = g_lastWriterDataSize;
+  const std::string after = g_lastLedgerJson;
+
+  assert(before.size() == beforeSize);
+  assert(after.size() == afterSize);
+  std::cout << "WORST_CASE_BEFORE=" << beforeSize << "\n";
+  std::cout << "WORST_CASE_AFTER=" << afterSize << "\n";
+  std::cout << "WORST_JSON_AFTER=" << after << "\n";
+}
+
 } // namespace
 
 int main() {
@@ -368,6 +432,7 @@ int main() {
   testPublisherFirmwareObjectReportsCompiledBuildFlags();
   testLedgerPayloadStatusLogSuppressesRepeatedByteCount();
   testLedgerPayloadStatusLogSurfacesByteCountChange();
+  testWorstCaseStatusPayloadWithHibernateResult();
   std::cout << "Power source override reporting/telemetry tests passed\n";
   return 0;
 }

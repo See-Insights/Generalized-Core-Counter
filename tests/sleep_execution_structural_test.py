@@ -69,7 +69,10 @@ def function_span(lines, signature):
     fail(f"no closing brace for {signature!r}")
 
 
-raw = SLEEP.read_text()
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hibernate_result_base_delta
+
+raw = hibernate_result_base_delta.sleep_current(SLEEP.read_text())
 # WO-2026-11-03-005: the deliberate-reset flush call is the one intended addition; mapped back so every other byte is still compared.
 raw = re.sub(r"^ *flushAllBeforeReset\(\);\n", "", raw, flags=re.M)
 code = strip_comments(raw)
@@ -142,7 +145,6 @@ if not base_text:
     print("sleep_execution_structural_test: all available invariants hold")
     sys.exit(0)
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import connect_hold_base_delta  # WO-2026-11-19-001: the pure connect decision's two files, and the four session writes deleted from SleepTeardown.cpp
 changed = [rel for rel in ("src/state/SleepTeardown.h", "src/state/SleepTeardown.cpp")
            if (REPO_ROOT / rel).read_text() != connect_hold_base_delta.teardown_base(rel, git("show", f"{base}:{rel}").stdout)]

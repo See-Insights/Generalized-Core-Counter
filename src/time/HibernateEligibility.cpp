@@ -1,4 +1,5 @@
 #include "time/HibernateEligibility.h"
+#include "time/HibernateCycle.h"
 #include "state/StateMachine.h"
 #include "time/Clock.h"
 #include "time/ExternalRtc.h"
@@ -27,34 +28,34 @@ bool shouldUseBoronRtcAlarmHibernate(uint32_t requestedSleepSec, time_t &rtcNow)
            SystemConfig::get_enableHibernateSleep() ? 1 : 0,
            (unsigned long)requestedSleepSec);
   if (!SystemConfig::get_enableHibernateSleep()) {
-    Log.info("HibernateDiag: fail=disabled");
+    HibernateCycle::recordResult("disabled", [] { Log.info("HibernateDiag: fail=disabled"); });
     return false;
   }
 
   if (!isDeviceOsAtLeast6400()) {
-    Log.info("HibernateDiag: fail=device_os");
+    HibernateCycle::recordResult("device_os", [] { Log.info("HibernateDiag: fail=device_os"); });
     return false;
   }
 
   static const uint32_t kMinHibernateSleepSec = 900;
   static const uint32_t kMaxHibernateSleepSec = 36000;
   if (requestedSleepSec < kMinHibernateSleepSec || requestedSleepSec > kMaxHibernateSleepSec) {
-    Log.info("HibernateDiag: fail=duration requested=%lu", (unsigned long)requestedSleepSec);
+    HibernateCycle::recordResult("duration", [=] { Log.info("HibernateDiag: fail=duration requested=%lu", (unsigned long)requestedSleepSec); });
     return false;
   }
 
   if (!ExternalRtc::isSet()) {
-    Log.info("HibernateDiag: fail=rtc_not_set");
+    HibernateCycle::recordResult("rtc_not_set", [] { Log.info("HibernateDiag: fail=rtc_not_set"); });
     return false;
   }
 
   if (!ExternalRtc::get(rtcNow)) {
-    Log.info("HibernateDiag: fail=rtc_read");
+    HibernateCycle::recordResult("rtc_read", [] { Log.info("HibernateDiag: fail=rtc_read"); });
     return false;
   }
 
   if (!Clock::isPlausibleEpoch(rtcNow)) {
-    Log.info("HibernateDiag: fail=rtc_invalid epoch=%ld", (long)rtcNow);
+    HibernateCycle::recordResult("rtc_invalid", [=] { Log.info("HibernateDiag: fail=rtc_invalid epoch=%ld", (long)rtcNow); });
     return false;
   }
 
