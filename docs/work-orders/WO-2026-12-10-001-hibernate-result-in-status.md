@@ -63,3 +63,13 @@ Revert the PR. The ledger field disappears, and no consumer depends on it.
 - **(B) Field and room.** The status field is `"hib":{"last":"<code>","at":<epoch>}`. Remove the always-null `oscStatus`/`oscCtrl` (`DeviceStatusPublisher.cpp:313-314`); update `tests/external_rtc_structural_test.py:48-49` and `docs/FIELD_MEANINGS_REFERENCE.md:202` to match. No schema bump. The size test uses a worst-case fixture; if worst case + `hib` exceeds 896, stop and report. Don't raise the cap.
 - **Bench:** Night 1 pass stays `last:"ok"`.
 - **Budget unchanged:** `src/` +7 net target, +12 hard cap (removed lines count).
+
+## Amendment 2 (architect, 11 Dec 2026): Stage 6 round 1 stop (905/896)
+
+1. Remove `startup.firmware` from the status payload (a duplicate of `firmware.version`).
+2. `hib` is `"hib":["<code>",<epoch>]`, a 2-item array, text code first.
+3. Expected worst case: 873/896.
+4. The worst-case fixture uses a 24-character version string and must pass under 896.
+5. The cap stays 896. Backlog line added to the one-place map (`docs/reviews/2026-11-19-one-place-map.md`, area 7): "status payload at cap — review status ledger contents after GA".
+
+Gate (Claude Code, 11 Dec): no code in `particle-fleet-operations` (`d920862`), `particle-fleet-operations-deploy` (`f91dab3`) or `fleet-pulse-display` (`0ff42e8`) reads `startup.firmware`; fleet-ops reads only `startup.resetCount` (`lambda/src/storage/current-state.ts:473`, type `lambda/src/types/index.ts:357`). Passed.
