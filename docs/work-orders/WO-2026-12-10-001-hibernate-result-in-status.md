@@ -56,3 +56,10 @@ Fixing Trail02's cause (a follow-up once the field names it); changing any eligi
 
 ## Rollback
 Revert the PR. The ledger field disappears, and no consumer depends on it.
+
+## Amendment 1 (architect, 11 Dec 2026): Step 0 blockers A and B
+
+- **(A) `ok` on the wake boot.** `ok` is recorded on the wake boot when `HibernateCycle`'s verdict is verified (around `Generalized-Core-Counter.cpp:835`), with `at` = the time it is recorded. An unverified wake leaves the field absent. Failure codes stay RAM-only, as written.
+- **(B) Field and room.** The status field is `"hib":{"last":"<code>","at":<epoch>}`. Remove the always-null `oscStatus`/`oscCtrl` (`DeviceStatusPublisher.cpp:313-314`); update `tests/external_rtc_structural_test.py:48-49` and `docs/FIELD_MEANINGS_REFERENCE.md:202` to match. No schema bump. The size test uses a worst-case fixture; if worst case + `hib` exceeds 896, stop and report. Don't raise the cap.
+- **Bench:** Night 1 pass stays `last:"ok"`.
+- **Budget unchanged:** `src/` +7 net target, +12 hard cap (removed lines count).
