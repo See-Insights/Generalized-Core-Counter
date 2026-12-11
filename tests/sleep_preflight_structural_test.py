@@ -204,10 +204,7 @@ def move_wifi_block(text):
 
 
 # ---- probes: every check fires on a text that breaks it -------------------------------------------------
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import hibernate_result_base_delta
-
-sleep = hibernate_result_base_delta.sleep_current(SLEEP.read_text())
+sleep = SLEEP.read_text()
 # WO-2026-11-03-005: the deliberate-reset flush call is the one intended addition; mapped back so every other byte is still compared.
 sleep = re.sub(r"^ *flushAllBeforeReset\(\);\n", "", sleep, flags=re.M)
 # v50 S2 (WO-2026-11-05-004): the one reworded comment is mapped back so every other handler byte is still compared.

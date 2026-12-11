@@ -69,10 +69,7 @@ def function_span(lines, signature):
     fail(f"no closing brace for {signature!r}")
 
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import hibernate_result_base_delta
-
-raw = hibernate_result_base_delta.sleep_current(SLEEP.read_text())
+raw = SLEEP.read_text()
 # WO-2026-11-03-005: the deliberate-reset flush call is the one intended addition; mapped back so every other byte is still compared.
 raw = re.sub(r"^ *flushAllBeforeReset\(\);\n", "", raw, flags=re.M)
 code = strip_comments(raw)

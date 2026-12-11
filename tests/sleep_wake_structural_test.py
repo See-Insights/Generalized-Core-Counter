@@ -117,10 +117,7 @@ def problems_in(sleep, modes, header):
     return out
 
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import hibernate_result_base_delta
-
-sleep, modes, header = hibernate_result_base_delta.sleep_current(SLEEP.read_text()), MODES.read_text(), HEADER.read_text()
+sleep, modes, header = SLEEP.read_text(), MODES.read_text(), HEADER.read_text()
 # WO-2026-11-03-005: the deliberate-reset flush call is the one intended addition; mapped back so every other byte is still compared.
 sleep = re.sub(r"^ *flushAllBeforeReset\(\);\n", "", sleep, flags=re.M)
 

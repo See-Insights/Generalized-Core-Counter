@@ -207,7 +207,7 @@ The payload is sensor-focused and should remain compact. It should not accumulat
 
 | Field | Description |
 |--------|-------------|
-| schemaVersion | Ledger schema version. v3 (firmware v50): the shared constant moved from 2 to 3 for both the data and status ledgers; the status omits `oscStatus` and `oscCtrl` because the raw AB1805 registers are not readable through Device OS's driver. `usingRC`, `aos` and `fos` are unchanged. The status-only `hib` object is additive and does not change this data-ledger shape. |
+| schemaVersion | Ledger schema version. v3 (firmware v50): the shared constant moved from 2 to 3 for both the data and status ledgers; the status omits `oscStatus` and `oscCtrl` because the raw AB1805 registers are not readable through Device OS's driver. `usingRC`, `aos` and `fos` are unchanged. The status-only `hib` array is additive and does not change this data-ledger shape. |
 | timestamp | Epoch timestamp when firmware generated this latest structured observation. It is not a ledger-sync-success timestamp. |
 | occupancy.occupied | Whether the monitored space is currently occupied. |
 | occupancy.totalOccupiedSec | Accumulated occupied duration for the current reporting period, in seconds. |

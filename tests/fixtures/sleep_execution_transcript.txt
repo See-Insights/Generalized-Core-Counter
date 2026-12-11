@@ -1,8 +1,8 @@
 # Frozen output of the pre-change sleep execution (standby decision, hibernate attempt, ULP/STOP cascade): WO-2026-10-21-001 (Sleep S-2), with the approved v50 S2 substitutions normalised (tests/s2_transcript_normalise.py).
 # Base commit: 1e6d34f
 # Scenarios: 121 (cellular 101 + wifi 20); passes: 141
-# Per-platform summary (scenarios passes WOKE RETURNED distinct-events): cellular 101 121 111 10 70; wifi 20 20 18 2 54
-# Body sha256: ee7639603eeb4d42012f7cae518c4011add06da96aceaa936832e14159406815
+# Per-platform summary (scenarios passes WOKE RETURNED distinct-events): cellular 101 121 111 10 71; wifi 20 20 18 2 55
+# Body sha256: 5c42f32c04b5a1d6a66a286119e12e91878715cae85f5943cb56e7d726eb0953
 # Generated with --regenerate: the blocks extracted by marker text from 1e6d34f:src/state/State_Sleep.cpp (git show) run in mode a against tests/stubs/sleep_teardown, then normalised.
 PLATFORM cellular
 S0 prior=0 req=0 conn=1 off=0 unst=0 td=0 hib=1 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
@@ -202,7 +202,7 @@ S6 prior=0 req=0 conn=1 off=0 unst=0 td=0 hib=2 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     TEARDOWN req=0 eff=0 force=0 err=0
     HIB eligible? wakeIn=900 -> 1
     CALL pinMode 7 2
-    LOG WARN HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=wake_pin_low
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=900 wdt=off gate=ok
@@ -236,7 +236,7 @@ S7 prior=0 req=1 conn=1 off=0 unst=0 td=0 hib=2 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     TEARDOWN req=1 eff=1 force=0 err=0
     HIB eligible? wakeIn=3600 -> 1
     CALL pinMode 7 2
-    LOG WARN HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=wake_pin_low
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=1 dur=3600 wdt=off gate=ok
@@ -270,7 +270,7 @@ S8 prior=1 req=0 conn=1 off=0 unst=0 td=0 hib=2 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     TEARDOWN req=0 eff=0 force=0 err=0
     HIB eligible? wakeIn=3600 -> 1
     CALL pinMode 7 2
-    LOG WARN HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=wake_pin_low
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=3600 wdt=off gate=ok
@@ -304,7 +304,7 @@ S9 prior=1 req=1 conn=1 off=0 unst=0 td=0 hib=2 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     TEARDOWN req=1 eff=1 force=0 err=0
     HIB eligible? wakeIn=900 -> 1
     CALL pinMode 7 2
-    LOG WARN HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=wake_pin_low
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=1 dur=900 wdt=off gate=ok
@@ -338,7 +338,7 @@ S10 prior=2 req=0 conn=1 off=0 unst=0 td=0 hib=2 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     TEARDOWN req=0 eff=0 force=1 err=-170
     HIB eligible? wakeIn=3600 -> 1
     CALL pinMode 7 2
-    LOG WARN HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=wake_pin_low
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=3600 wdt=off gate=ok
@@ -372,7 +372,7 @@ S11 prior=2 req=1 conn=1 off=0 unst=0 td=0 hib=2 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     TEARDOWN req=1 eff=0 force=1 err=-170
     HIB eligible? wakeIn=3600 -> 1
     CALL pinMode 7 2
-    LOG WARN HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=wake_pin_low
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=3600 wdt=off gate=ok
@@ -426,6 +426,7 @@ S12 prior=0 req=0 conn=1 off=0 unst=0 td=0 hib=3 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=0 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=900 wdt=off gate=ok
@@ -479,6 +480,7 @@ S13 prior=0 req=1 conn=1 off=0 unst=0 td=0 hib=3 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=0 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=1 dur=3600 wdt=off gate=ok
@@ -532,6 +534,7 @@ S14 prior=1 req=0 conn=1 off=0 unst=0 td=0 hib=3 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=0 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=3600 wdt=off gate=ok
@@ -585,6 +588,7 @@ S15 prior=1 req=1 conn=1 off=0 unst=0 td=0 hib=3 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=0 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=1 dur=900 wdt=off gate=ok
@@ -638,6 +642,7 @@ S16 prior=2 req=0 conn=1 off=0 unst=0 td=0 hib=3 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=0 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=3600 wdt=off gate=ok
@@ -691,6 +696,7 @@ S17 prior=2 req=1 conn=1 off=0 unst=0 td=0 hib=3 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=0 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=3600 wdt=off gate=ok
@@ -744,6 +750,7 @@ S18 prior=0 req=0 conn=1 off=0 unst=0 td=0 hib=4 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=-170 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=900 wdt=off gate=ok
@@ -797,6 +804,7 @@ S19 prior=0 req=1 conn=1 off=0 unst=0 td=0 hib=4 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=-170 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=1 dur=3600 wdt=off gate=ok
@@ -850,6 +858,7 @@ S20 prior=1 req=0 conn=1 off=0 unst=0 td=0 hib=4 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=-170 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=3600 wdt=off gate=ok
@@ -903,6 +912,7 @@ S21 prior=1 req=1 conn=1 off=0 unst=0 td=0 hib=4 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=-170 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=1 dur=900 wdt=off gate=ok
@@ -956,6 +966,7 @@ S22 prior=2 req=0 conn=1 off=0 unst=0 td=0 hib=4 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=-170 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=3600 wdt=off gate=ok
@@ -1009,6 +1020,7 @@ S23 prior=2 req=1 conn=1 off=0 unst=0 td=0 hib=4 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=-170 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=0 dur=3600 wdt=off gate=ok
@@ -4077,6 +4089,7 @@ S93 prior=0 req=1 conn=1 off=0 unst=0 td=0 hib=4 ulp=0 sv=1 ser=0/0/0 vb=0 wd=0
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=-170 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO SleepCall: standby=1 dur=900 wdt=err gate=ok
@@ -4310,7 +4323,7 @@ S100 prior=1 req=1 conn=1 off=1 unst=0 td=2 hib=0 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     TEARDOWN req=1 eff=0 force=0 err=0
     RET fell=0 pir=0 btn=0 timer=0 label=- transitions=0
     FIELDS eff=0 preserve=0 force=0 err=0
-SCENARIOS 101 PASSES 121 WOKE 111 RETURNED 10 DISTINCT_EVENTS 70
+SCENARIOS 101 PASSES 121 WOKE 111 RETURNED 10 DISTINCT_EVENTS 71
 EVENT ALERT #
 EVENT AWAKE recordSleepReturn #
 EVENT CALL Serial.begin #
@@ -4331,6 +4344,8 @@ EVENT LOG ERROR All sleep attempts failed err=-# - immediate reset required
 EVENT LOG ERROR STOP sleep fallback failed err=-# (wakeIn=# sec) - using timer-only STOP sleep
 EVENT LOG ERROR ULTRA_LOW_POWER sleep failed err=-# (wakeIn=# sec, button=# pir=#) - falling back to STOP
 EVENT LOG INFO AppWDT: active ctx=ulp armed=#
+EVENT LOG INFO HIBERNATE: result=sleep_returned
+EVENT LOG INFO HIBERNATE: result=wake_pin_low
 EVENT LOG INFO ModemTeardown: radioOn=# point=hibernate
 EVENT LOG INFO ModemTeardown: radioOn=# point=sleep-attempts-failed-reset
 EVENT LOG INFO Resetting device to clear sleep failure state
@@ -4343,7 +4358,6 @@ EVENT LOG INFO WakeReturn: elapsed=# reason=BUTTON
 EVENT LOG INFO WakeReturn: elapsed=# reason=ERROR
 EVENT LOG INFO WakeReturn: elapsed=# reason=PIR
 EVENT LOG INFO WakeReturn: elapsed=# reason=TIMER
-EVENT LOG WARN HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER
 EVENT LOG WARN HIBERNATE sleep failed err=# - falling back to ULTRA_LOW_POWER
 EVENT LOG WARN HIBERNATE sleep failed err=-# - falling back to ULTRA_LOW_POWER
 EVENT LOG WARN SLEEP: standby sleep failed; forcing modem-off reason=sleep_error err=-#
@@ -4447,7 +4461,7 @@ S2 prior=0 req=0 conn=1 off=0 unst=0 td=0 hib=2 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     TEARDOWN req=0 eff=0 force=0 err=0
     HIB eligible? wakeIn=3600 -> 1
     CALL pinMode 7 2
-    LOG WARN HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=wake_pin_low
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO Sleep: ULP standby=0 reason=scheduled dur=3600s occ=0 soc=87.5
@@ -4479,7 +4493,7 @@ S3 prior=0 req=1 conn=1 off=0 unst=0 td=0 hib=2 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     TEARDOWN req=1 eff=0 force=0 err=0
     HIB eligible? wakeIn=900 -> 1
     CALL pinMode 7 2
-    LOG WARN HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=wake_pin_low
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO Sleep: ULP standby=0 reason=scheduled dur=900s occ=1 soc=87.5
@@ -4531,6 +4545,7 @@ S4 prior=0 req=0 conn=1 off=0 unst=0 td=0 hib=3 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=0 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO Sleep: ULP standby=0 reason=scheduled dur=3600s occ=0 soc=87.5
@@ -4582,6 +4597,7 @@ S5 prior=0 req=1 conn=1 off=0 unst=0 td=0 hib=3 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=0 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO Sleep: ULP standby=0 reason=scheduled dur=3600s occ=1 soc=87.5
@@ -4633,6 +4649,7 @@ S6 prior=0 req=0 conn=1 off=0 unst=0 td=0 hib=4 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=-170 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO Sleep: ULP standby=0 reason=scheduled dur=900s occ=0 soc=87.5
@@ -4684,6 +4701,7 @@ S7 prior=0 req=1 conn=1 off=0 unst=0 td=0 hib=4 ulp=0 sv=1 ser=0/0/0 vb=0 wd=1
     EXTWDT start
     WATCHDOG restore hibernate
     LOG WARN HIBERNATE sleep failed err=-170 - falling back to ULTRA_LOW_POWER
+    LOG INFO HIBERNATE: result=sleep_returned
     EXTWDT stop
     WATCHDOG pause ulp
     LOG INFO Sleep: ULP standby=0 reason=scheduled dur=3600s occ=1 soc=87.5
@@ -5150,7 +5168,7 @@ S19 prior=0 req=1 conn=1 off=0 unst=0 td=0 hib=0 ulp=5 sv=1 ser=0/0/0 vb=0 wd=1
     TRANSITION 1 sleep-all-attempts-failed
     RET fell=0 pir=0 btn=0 timer=0 label=- transitions=1
     FIELDS eff=0 preserve=0 force=0 err=0
-SCENARIOS 20 PASSES 20 WOKE 18 RETURNED 2 DISTINCT_EVENTS 54
+SCENARIOS 20 PASSES 20 WOKE 18 RETURNED 2 DISTINCT_EVENTS 55
 EVENT ALERT #
 EVENT AWAKE recordSleepReturn #
 EVENT CALL Watchdog.started
@@ -5168,6 +5186,8 @@ EVENT HIB eligible? wakeIn=# -> #
 EVENT LOG ERROR All sleep attempts failed err=-# - immediate reset required
 EVENT LOG ERROR STOP sleep fallback failed err=-# (wakeIn=# sec) - using timer-only STOP sleep
 EVENT LOG ERROR ULTRA_LOW_POWER sleep failed err=-# (wakeIn=# sec, button=# pir=#) - falling back to STOP
+EVENT LOG INFO HIBERNATE: result=sleep_returned
+EVENT LOG INFO HIBERNATE: result=wake_pin_low
 EVENT LOG INFO ModemTeardown: radioOn=# point=hibernate
 EVENT LOG INFO ModemTeardown: radioOn=# point=sleep-attempts-failed-reset
 EVENT LOG INFO Resetting device to clear sleep failure state
@@ -5177,7 +5197,6 @@ EVENT LOG INFO WakeReturn: elapsed=# reason=BUTTON
 EVENT LOG INFO WakeReturn: elapsed=# reason=ERROR
 EVENT LOG INFO WakeReturn: elapsed=# reason=PIR
 EVENT LOG INFO WakeReturn: elapsed=# reason=TIMER
-EVENT LOG WARN HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER
 EVENT LOG WARN HIBERNATE sleep failed err=# - falling back to ULTRA_LOW_POWER
 EVENT LOG WARN HIBERNATE sleep failed err=-# - falling back to ULTRA_LOW_POWER
 EVENT MEASURE noteWakeFromLowPowerSleep

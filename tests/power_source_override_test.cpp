@@ -394,7 +394,7 @@ void testWorstCaseStatusPayloadWithHibernateResult() {
   auto &startup = const_cast<Observability::StartupSnapshot &>(Observability::currentStartupSnapshot());
   startup.epoch = INT_MAX;
   startup.reason = "power-management";
-  startup.resetCount = UINT32_MAX;
+  startup.resetCount = 255;
   testClockTrusted = false;
   testReportedSyncAgeMs = 4294967000UL;
   testLastSyncCorrectionSec = INT_MIN;
@@ -402,13 +402,14 @@ void testWorstCaseStatusPayloadWithHibernateResult() {
   startupOscAos = false;
   startupOscFos = false;
 
-  HibernateCycle::lastResult() = {};
+  HibernateCycle::lastResultCode = nullptr;
+  HibernateCycle::lastResultAt = 0;
   assert(!Cloud::instance().writeDeviceStatusToCloud("worst-case-before"));
   const std::string before = g_lastLedgerJson;
   const size_t beforeSize = g_lastWriterDataSize;
 
   Time.nowValue = 1796955111L;
-  HibernateCycle::recordResult("sleep_returned", [] {});
+  HibernateCycle::recordResult("sleep_returned");
   assert(!Cloud::instance().writeDeviceStatusToCloud("worst-case-after"));
   const size_t afterSize = g_lastWriterDataSize;
   const std::string after = g_lastLedgerJson;

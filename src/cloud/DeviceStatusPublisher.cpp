@@ -313,10 +313,10 @@ bool Cloud::writeDeviceStatusToCloud(const char *source) {
         writerBase.name("fos").value(startupOscFos);
         writerBase.endObject();
     }
-    if (HibernateCycle::lastResult().code) {
+    if (HibernateCycle::lastResultCode) {
         writerBase.name("hib").beginArray();
-        writerBase.value(HibernateCycle::lastResult().code);
-        writerBase.value((int)HibernateCycle::lastResult().at);
+        writerBase.value(HibernateCycle::lastResultCode);
+        writerBase.value((int)HibernateCycle::lastResultAt);
         writerBase.endArray();
     }
     writerBase.endObject();
