@@ -836,13 +836,14 @@ void setup() {
       startupHibernateActualSleepSec = wakeVerdict.actualSleepSec;
       startupHibernateSleepErrorSec = wakeVerdict.sleepErrorSec;
       startupHibernateStatusReady = true;
-
       Log.info("HibernateWake: reason=%s req=%lu actual=%lu err=%ld count=%lu",
                startupHibernateWakeReason,
                (unsigned long)wakeVerdict.requestedSleepSec,
                (unsigned long)startupHibernateActualSleepSec,
                (long)startupHibernateSleepErrorSec,
                (unsigned long)wakeVerdict.hibernateCount);
+      HibernateCycle::recordResult("ok");
+
     } else {
       Log.info("HibernateWake: pending=1 reason=%d wake=%s rtcOk=%d",
                reason,

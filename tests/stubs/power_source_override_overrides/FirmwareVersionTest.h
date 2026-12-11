@@ -1,0 +1,4 @@
+#pragma once
+
+#define FIRMWARE_VERSION_H
+inline const char *FIRMWARE_VERSION = "123456789012345678901234";

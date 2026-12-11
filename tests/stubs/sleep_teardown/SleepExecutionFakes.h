@@ -165,6 +165,7 @@ inline bool clearAb1805StaleAlarmInterrupts() { sim::emit("HIB clearStale"); ret
 namespace HibernateCycle {
 inline void armForSleep(time_t rtcNow, uint32_t wakeIn) { sim::emit("HIB armForSleep %lld %u", (long long)rtcNow, (unsigned)wakeIn); }
 inline void abandon() { sim::emit("HIB abandon"); }
+inline void recordResult(const char *code) { Log.info("HIBERNATE: result=%s", code); }
 }  // namespace HibernateCycle
 namespace Connectivity {
 inline bool isRadioPoweredOn() { return sim::world.radioOn; }

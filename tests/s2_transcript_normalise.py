@@ -13,17 +13,24 @@ import sys
 
 DROP = ("HIB clearStale", "AB1805 interruptAtTime",
         "LOG WARN HIBERNATE bypass: failed stale interrupt cleanup", "LOG WARN HIBERNATE bypass: failed to program AB1805 alarm")
+WAKE_PIN = "LOG WARN HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER"
+SLEEP_RETURNED = "LOG WARN HIBERNATE sleep failed err="
 
 
 def event(line, wake_in):
     body = line.strip()
     if body.startswith(DROP):
         return None
+    if body == WAKE_PIN:
+        return line.replace(WAKE_PIN, "LOG INFO HIBERNATE: result=wake_pin_low")
     line = line.replace("AB1805 stopWDT", "EXTWDT stop").replace("AB1805 resumeWDT", "EXTWDT start")
     if "SLEEP mode=HIBERNATE" in line:
         if "dur=none" not in line or wake_in is None:
             sys.exit("S2 normalise: unexpected HIBERNATE sleep line in the base transcript: " + line)
         line = line.replace("dur=none", f"dur={wake_in * 1000}")
+    if body.startswith(SLEEP_RETURNED):
+        indent = line[:len(line) - len(line.lstrip())]
+        return line + "\n" + indent + "LOG INFO HIBERNATE: result=sleep_returned"
     return line
 
 
@@ -52,6 +59,10 @@ def segment(lines):
         n = digits(e)
         if n[6:].startswith(drop):
             continue
+        if n[6:] == digits(WAKE_PIN):
+            n = "EVENT LOG INFO HIBERNATE: result=wake_pin_low"
+        elif n[6:].startswith(digits(SLEEP_RETURNED)):
+            norm.add("EVENT LOG INFO HIBERNATE: result=sleep_returned")
         n = n.replace("AB# stopWDT", "EXTWDT stop").replace("AB# resumeWDT", "EXTWDT start")
         if "mode=HIBERNATE" in n:
             n = n.replace("dur=none -> ", "dur=# -> ")
