@@ -38,6 +38,14 @@
 
 namespace HibernateCycle {
 
+inline const char *lastResultCode = nullptr;
+inline time_t lastResultAt = 0;
+
+inline void recordResult(const char *code) {
+  Log.info("HIBERNATE: result=%s", code);
+  lastResultCode = code;
+  lastResultAt = Time.now();
+}
 /// Everything a wake boot needs to know, in one call. The hibernate-gate
 /// fields are populated only when a hibernate was actually pending this boot.
 struct WakeVerdict {

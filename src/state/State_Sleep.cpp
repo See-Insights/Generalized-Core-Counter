@@ -736,8 +736,9 @@ void hibernateAttempt(bool overnightFallbackSleep, int wakeInSeconds) {
         restoreAwakeWatchdogAfterWake("hibernate");
         Log.warn("HIBERNATE sleep failed err=%d - falling back to ULTRA_LOW_POWER",
                  (int)hibernateResult.error());
+        HibernateCycle::recordResult("sleep_returned");
       } else {
-        Log.warn("HIBERNATE bypass: wake pin held low before sleep - falling back to ULTRA_LOW_POWER");
+        HibernateCycle::recordResult("wake_pin_low");
       }
     }
   }

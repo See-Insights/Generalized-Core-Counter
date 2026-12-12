@@ -31,12 +31,15 @@ struct ReportingPolicy {
 
 namespace ReportingPolicyResolver {
 
+inline ReportingPolicy testReportingPolicy;
+inline const char *testAdjustmentReasonName = "none";
+
 inline ReportingPolicy resolveRuntime(float /*currentSoC*/, time_t /*nowEpoch*/) {
-  return ReportingPolicy();
+  return testReportingPolicy;
 }
 
 inline const char *adjustmentReasonName(ReportingAdjustmentReason /*reason*/) {
-  return "none";
+  return testAdjustmentReasonName;
 }
 
 inline const char *batteryTierName(BatteryTier tier) {

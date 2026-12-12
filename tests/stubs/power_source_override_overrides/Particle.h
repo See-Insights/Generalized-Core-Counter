@@ -15,6 +15,7 @@ struct TestLog {
   // read it, so this is inert for them. Used by the LedgerPayloadStatus
   // log-guard tests in power_source_override_test.cpp.
   int infoCallCount = 0;
+  int errorCallCount = 0;
 
   template <typename... Args>
   void info(const char *, Args...) {
@@ -27,7 +28,7 @@ struct TestLog {
   // WO-2026-09-25-001: DeviceStatusPublisher.cpp's payload overflow guard logs
   // at error level.
   template <typename... Args>
-  void error(const char *, Args...) {}
+  void error(const char *, Args...) { errorCallCount++; }
 };
 
 inline TestLog Log;
@@ -135,6 +136,8 @@ struct JSONFieldObserver {
 // One observer instance shared by every JSONBufferWriter the real code
 // constructs on the host build; the test resets it before each scenario.
 extern JSONFieldObserver g_statusJsonObserver;
+extern std::string g_lastLedgerJson;
+extern size_t g_lastWriterDataSize;
 
 class JSONBufferWriter {
  public:
@@ -144,66 +147,115 @@ class JSONBufferWriter {
     }
   }
 
-  JSONBufferWriter &beginObject() { return *this; }
-  JSONBufferWriter &endObject() { return *this; }
+  JSONBufferWriter &beginObject() {
+    appendRaw("{");
+    first_[++depth_] = true;
+    expectingValue_ = false;
+    return *this;
+  }
+  JSONBufferWriter &endObject() {
+    appendRaw("}");
+    --depth_;
+    expectingValue_ = false;
+    return *this;
+  }
+  JSONBufferWriter &beginArray() {
+    appendRaw("[");
+    first_[++depth_] = true;
+    expectingValue_ = false;
+    return *this;
+  }
+  JSONBufferWriter &endArray() {
+    appendRaw("]");
+    --depth_;
+    expectingValue_ = false;
+    return *this;
+  }
 
   JSONBufferWriter &name(const char *n) {
     lastName_ = n ? n : "";
-    appendRaw(lastName_.c_str());
+    if (!first_[depth_]) appendRaw(",");
+    first_[depth_] = false;
+    appendQuoted(lastName_.c_str());
     appendRaw(":");
+    expectingValue_ = true;
     return *this;
   }
 
   JSONBufferWriter &nullValue() {
-    appendRaw("null,");
+    appendRaw("null");
+    expectingValue_ = false;
     return *this;
   }
   JSONBufferWriter &value(bool v) {
+    beforeArrayValue();
     g_statusJsonObserver.record(lastName_.c_str(), v);
-    appendRaw(v ? "true," : "false,");
+    appendRaw(v ? "true" : "false");
+    expectingValue_ = false;
     return *this;
   }
   JSONBufferWriter &value(int v) {
+    beforeArrayValue();
     g_statusJsonObserver.recordInt(lastName_.c_str(), v);
     char buf[16];
-    std::snprintf(buf, sizeof(buf), "%d,", v);
+    std::snprintf(buf, sizeof(buf), "%d", v);
     appendRaw(buf);
+    expectingValue_ = false;
     return *this;
   }
   JSONBufferWriter &value(long v) {
+    beforeArrayValue();
     char buf[24];
-    std::snprintf(buf, sizeof(buf), "%ld,", v);
+    std::snprintf(buf, sizeof(buf), "%ld", v);
     appendRaw(buf);
+    expectingValue_ = false;
     return *this;
   }
   JSONBufferWriter &value(unsigned long v) {
+    beforeArrayValue();
     char buf[24];
-    std::snprintf(buf, sizeof(buf), "%lu,", v);
+    std::snprintf(buf, sizeof(buf), "%lu", v);
     appendRaw(buf);
+    expectingValue_ = false;
     return *this;
   }
-  JSONBufferWriter &value(float f, int) {
+  JSONBufferWriter &value(float f, int decimals) {
+    beforeArrayValue();
     char buf[32];
-    std::snprintf(buf, sizeof(buf), "%f,", (double)f);
+    std::snprintf(buf, sizeof(buf), "%.*f", decimals, (double)f);
     appendRaw(buf);
+    expectingValue_ = false;
     return *this;
   }
-  JSONBufferWriter &value(double d, int) {
+  JSONBufferWriter &value(double d, int decimals) {
+    beforeArrayValue();
     char buf[32];
-    std::snprintf(buf, sizeof(buf), "%f,", d);
+    std::snprintf(buf, sizeof(buf), "%.*f", decimals, d);
     appendRaw(buf);
+    expectingValue_ = false;
     return *this;
   }
   JSONBufferWriter &value(const char *s) {
-    appendRaw(s ? s : "");
-    appendRaw(",");
+    beforeArrayValue();
+    appendQuoted(s ? s : "");
+    expectingValue_ = false;
     return *this;
   }
 
   char *buffer() const { return buffer_; }
-  size_t dataSize() const { return pos_; }
+  size_t dataSize() const {
+    g_lastWriterDataSize = attempted_;
+    return attempted_;
+  }
 
  private:
+  void beforeArrayValue() {
+    if (!expectingValue_) {
+      if (!first_[depth_]) appendRaw(",");
+      first_[depth_] = false;
+    }
+  }
+
   // WO-2026-09-15-001 Amendment C: earlier this stub never wrote into
   // buffer_ at all (dataSize() was hardcoded to 0), which made the
   // production strcmp() duplicate-suppression gate at
@@ -216,20 +268,34 @@ class JSONBufferWriter {
   // named and valued, so downstream code that reads dataSize()/buffer()
   // observes a size that moves when a real payload's size would move.
   void appendRaw(const char *s) {
-    if (!buffer_ || capacity_ == 0) return;
     const size_t len = std::strlen(s);
-    // Leave room for the production code's own bufferBase[dataSize()]='\0'
-    // write, which lands one byte past what we report here.
+    attempted_ += len;
+    if (!buffer_ || capacity_ == 0) return;
     const size_t maxPos = capacity_ - 1;
     const size_t avail = maxPos > pos_ ? maxPos - pos_ : 0;
     const size_t toCopy = len < avail ? len : avail;
     std::memcpy(buffer_ + pos_, s, toCopy);
     pos_ += toCopy;
+    buffer_[pos_] = '\0';
+  }
+
+  void appendQuoted(const char *s) {
+    appendRaw("\"");
+    for (; *s; ++s) {
+      if (*s == '"' || *s == '\\') appendRaw("\\");
+      char character[2] = {*s, '\0'};
+      appendRaw(character);
+    }
+    appendRaw("\"");
   }
 
   char *buffer_;
   size_t capacity_;
   size_t pos_ = 0;
+  size_t attempted_ = 0;
+  bool first_[16] = {};
+  int depth_ = -1;
+  bool expectingValue_ = false;
   std::string lastName_;
 };
 
@@ -246,7 +312,10 @@ class JSONBufferWriter {
 // which is defined but not invoked when ENABLE_LEDGER_TRACE is off).
 class LedgerData {
  public:
-  static LedgerData fromJSON(const char *) { return LedgerData(); }
+  static LedgerData fromJSON(const char *json) {
+    g_lastLedgerJson = json ? json : "";
+    return LedgerData();
+  }
 };
 
 class Ledger {
@@ -258,7 +327,8 @@ class Ledger {
 
 // Minimal Time / System / Particle / Cellular globals.
 struct TestTimeClass {
-  long now() const { return 1700000000L; }
+  long nowValue = 1700000000L;
+  long now() const { return nowValue; }
   bool isValid() const { return true; }
 };
 inline TestTimeClass Time;

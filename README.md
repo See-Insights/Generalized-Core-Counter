@@ -8,7 +8,7 @@ This repository includes key documentation files that contributors and AI coding
 
 # Generalized-Core-Counter
 
-**Version:** v50.2 | **Latest:** Connect hold after a failed connect (#244), storm-detector reasons (#221), clock-trust carry across resets (#214)
+**Version:** v50.3 | **Latest:** Clock trust carries for days without the cloud (#259), alert reporting (#231), occupancy debounce default 300000 ms (#232), BatteryHealth cstddef build fix (#261), no report timestamp while the clock is untrusted (#264), TimeDiag trusted=/openness= first (#266), last HIBERNATE result in the device-status ledger (#268)
 
 Generalized-Core-Counter is a Particle firmware core for low-power outdoor sensor deployments that need flexible sensing modes, field-safe connectivity behavior, and durable configuration management. The v14 release packages cloud recovery tuning and release-safe logging cleanup without changing the existing production power, sleep, connectivity, watchdog, ledger, or PMIC behavior.
 
