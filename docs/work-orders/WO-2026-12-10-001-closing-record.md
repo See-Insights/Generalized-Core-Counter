@@ -31,3 +31,23 @@ Option 1 approved: the helper becomes C++17 inline variables (Device OS 6.6.0 bu
 - **Bench moved into the RC2 bench on Dev-14:** Night 1 shows `hib` `["ok",…]`; one night with `modes.enableHibernateSleep` false shows `["disabled",…]`.
 - Fleet-ops thread: `tools/telemetry:1345` reads the removed `startup.deviceOS` (accepted loss); cleanup there.
 - One-place map backlog: status payload at cap; review status ledger contents after GA.
+
+## RC2 bench on Dev-14, Night 1 (11–12 Dec 2026): PASS (accepted by the architect, 12 Dec)
+Image 5003 (v50.3), CI run 48740739299, flashed about 14:25Z on 11 Dec. The CI artifact `firmware-boron-6.6.0.bin` hashes to `6c32b06c8ff4dfadf72267d0f149046c7f599b92c6f8d4918ab82553ca5983a2`, matching the expected value (the file on the device was not read back). Sources: S3 Particle-event archive, the serial-forwarder archive, and the Console device-status ledger (Chip).
+
+1. **Wake: PASS.** `hibernate_wake` at the 22:00Z open: `result ok`, `POWER_MGMT`, `count 13` (previous 12), 26846 s slept of 26845 requested.
+2. **Ledger: PASS.** `hib` `["ok",1797026402]` (22:00:02Z); `startup.reason` power-management at 22:00:03Z; removed fields absent.
+3. **Reports: PASS.** All 38 `Ubidots-Sensor-Hook-v1` events from 14:25Z 11 Dec to 03:10Z 12 Dec carry a `timestamp`.
+4. **Alert 19: PASS.** `lastAlert` stayed at 14:27:15Z; it did not recur. The 22:00:03Z report still carried `alerts 19`.
+
+**Caveats (accepted):**
+- Item 1 is graded on the `hibernate_wake` event. The serial archive has no early-boot lines, so the `HibernateWake:` line was not seen.
+- "No 400s" was not re-checked for Night 1: the event archive holds no Ubidots responses. The acceptance relies on the 11 Dec webhook-log evidence (#264 bench: 200, 201 per variable).
+
+**Connect failure after the wake:**
+- The wake connect succeeded at 22:02:20Z, and a second at 22:29:00Z.
+- The connect starting 22:29:46Z failed: CoAP timeout, then `Failed to determine server address` and `Internet test failed: -170 DNS`; the stage-2 network reset at 22:31:43Z did not recover it; the 660 s budget ran out at 22:40:42Z (`alerts 31` in the report stamped 22:40:41Z).
+- No connect attempts from 22:40Z to 23:50Z, consistent with the 1 h connect hold.
+- Connected at 23:51:40Z. Ten queued reports arrived 23:51:44–58Z with their original stamps (22:29:40Z to 23:50:07Z).
+
+**Night 2 (open):** `modes.enableHibernateSleep` false; expect `hib` `["disabled",…]`.
