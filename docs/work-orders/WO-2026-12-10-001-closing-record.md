@@ -50,4 +50,14 @@ Image 5003 (v50.3), CI run 48740739299, flashed about 14:25Z on 11 Dec. The CI a
 - No connect attempts from 22:40Z to 23:50Z, consistent with the 1 h connect hold.
 - Connected at 23:51:40Z. Ten queued reports arrived 23:51:44–58Z with their original stamps (22:29:40Z to 23:50:07Z).
 
-**Night 2 (open):** `modes.enableHibernateSleep` false; expect `hib` `["disabled",…]`.
+## RC2 bench on Dev-14, Night 2 (12–13 Dec 2026): PASS
+`modes.enableHibernateSleep` false (set 12 Dec 03:12Z). Checked 13 Dec 00:14Z from the S3 event archive, the serial-forwarder archive and the Particle ledgers.
+
+1. **Ledger: PASS.** `hib` `["disabled",1797084664]` (14:11:04Z 12 Dec).
+2. **No HIBERNATE wake: PASS.** No `hibernate_wake` event; the startup record is still the 22:00:03Z 11 Dec boot, reset count 4. The 22:00Z open was a timer wake from ordinary sleep.
+3. **Reports: PASS.** Every `Ubidots-Sensor-Hook-v1` event from 04:00Z 12 Dec to 00:00Z 13 Dec (87) carries a `timestamp`, including the close stamped 13:59:59Z, delivered at 22:02:06Z.
+4. **Resets: none.** No watchdog or startup status events.
+
+**Caveat:** the `HIBERNATE: result=disabled` serial line is not in the archive (USB drops at sleep); graded from the ledger.
+
+**Seen during the night (bench unit):** connect failures with `Internet test failed: -170 DNS` around 05:21Z and from 13:02Z on 12 Dec (offline until 22:01:53Z); one `alerts 40` at 12:01Z (webhook response over 20 s).
