@@ -23,6 +23,8 @@
 // further down are plain definitions of the real signatures, not private look-alikes.
 #include "persist/CurrentReadings.h"
 #include "persist/SystemConfig.h"
+#include "time/Clock.h"
+#include "time/DailyBoundary.h"
 
 static long g_heap = 0;
 void *operator new(size_t n) { ++g_heap; void *p = malloc(n ? n : 1); if (!p) abort(); return p; }
@@ -36,6 +38,7 @@ struct In {
   uint16_t hourly = 12, daily = 88; uint32_t freeMem = 61234, lfb = 40960, cycles = 5, sleeps = 3;
   const char *name = "my-hook"; bool queued = true;
   bool trusted = true; int trustAfterNow = -1;  // >= 0: trust flips to this when Time.now() is sampled
+  bool boundaryDue = false; time_t boundary = 1791200000; time_t lastDailyCleanup = 1791113600;
   bool built = true; uint8_t stype = 1;  // sensor built at boot (false = closed boot); configured SensorType
 };
 static In in;
@@ -47,7 +50,10 @@ static const char *const cn[NC] = {"Time.now", "Time.minute", "Time.second", "fr
   "get_totalOccupiedSeconds", "get_hourlyCount", "get_dailyCount", "get_internalTempC", "getWebhookName",
   "publish", "setAppBreadcrumb", "SensorSettings::get_sensorType"};
 static int calls[NC];
-struct Clock { static bool isTrusted() { return in.trusted; } };
+namespace Clock { bool isTrusted() { return in.trusted; } }
+namespace DailyBoundary {
+Result check(time_t) { return {in.boundaryDue, in.boundary, 22}; }
+}
 
 // Device OS values (lib/StorageHelperRK/automated-test/UnitTestLib/Particle.h:203-206).
 struct PublishFlags { uint8_t v; constexpr PublishFlags(uint8_t x = 0) : v(x) {} };
@@ -76,6 +82,7 @@ struct SensorManager { static SensorManager &instance() { static SensorManager s
 namespace SystemConfig {
   uint8_t get_sensorMode() { ++calls[MODE]; return in.mode; }
   uint16_t get_lastConnectionDuration() { ++calls[CONN]; return in.conn; }
+  time_t get_lastDailyCleanup() { return in.lastDailyCleanup; }
   namespace SensorSettings { uint8_t get_sensorType() { ++calls[STYPE]; return in.stype; } } }
 namespace RecoveryState { static int8_t get_alertCode() { ++calls[ALERT]; return in.alert; }
   static uint8_t get_resetCount() { ++calls[RESETS]; return in.resets; } }
@@ -165,7 +172,11 @@ int main(int argc, char **argv) {
     const bool queued = run(vec.in.stamp);
     const long heapUsed = g_heap - heap0;
     int expect[NC]; for (int &e : expect) e = 1;
-    expect[OCC] = expect[TOTOCC] = in.mode == 1; expect[HOURLY] = expect[DAILY] = in.mode != 1;
+    expect[NOW] = in.mode == 1 ? 2 : 1;
+    expect[OCC] = in.mode == 1;
+    expect[TOTOCC] = in.mode == 1 && in.trusted &&
+                     !(in.boundaryDue && in.lastDailyCleanup + 90000 < in.boundary);
+    expect[HOURLY] = expect[DAILY] = in.mode != 1;
     // The factory is only consulted (type read first) when no sensor was built; it errors once per unimplemented type.
     expect[STYPE] = !in.built;
     for (int c = 0; c < NC; c++) if (calls[c] != expect[c]) { printf("FAIL %s: %s called %d times\n", vec.id.c_str(), cn[c], calls[c]); fails++; }
@@ -174,16 +185,44 @@ int main(int argc, char **argv) {
       printf("FAIL %s: name/flags/return/length/heap (%p f1=%u f2=%u len=%zu heap=%ld)\n", vec.id.c_str(), (const void *)obs.name, obs.f1, obs.f2, obs.len, heapUsed); fails++; }
     char head[160]; snprintf(head, sizeof head, "%s|%s|%u|%u|%zu|%d|", vec.id.c_str(), obs.name, obs.f1, obs.f2, obs.len, queued);
     got.push_back(std::string(head) + obs.data);
-    // Untrusted clock: the same report minus the ,"timestamp":...000 member, in every mode and with stampOverride.
+    // Untrusted clock: no timestamp in any mode, and no daily total in occupancy mode.
     std::string trustedData = obs.data;
     const size_t at = trustedData.rfind(",\"timestamp\":");
     const bool truncated = trustedData.back() != '}';  // the 1e29+ temp sweep overflows 255 bytes; nothing to strip
     in.trusted = false; obs = Obs{};
     run(vec.in.stamp);
+    std::string expectedUntrusted = trustedData;
+    if (in.mode == SystemConfig::OCCUPANCY) {
+      const size_t daily = expectedUntrusted.find("\"dailyoccupancy\":");
+      if (daily != std::string::npos) expectedUntrusted.erase(daily, expectedUntrusted.find(',', daily) - daily + 1);
+    }
+    const size_t stamp = expectedUntrusted.rfind(",\"timestamp\":");
+    if (stamp != std::string::npos) expectedUntrusted.erase(stamp, expectedUntrusted.size() - stamp - 1);
     if (truncated ? strstr(obs.data, "timestamp") != nullptr : at == std::string::npos ||
-        std::string(obs.data) != trustedData.substr(0, at) + "}" || strstr(obs.data, "timestamp")) {
+        std::string(obs.data) != expectedUntrusted || strstr(obs.data, "timestamp") ||
+        (in.mode == SystemConfig::OCCUPANCY && strstr(obs.data, "dailyoccupancy"))) {
       printf("FAIL %s: untrusted payload %s\n", vec.id.c_str(), obs.data); fails++; }
   }
+  // Daily totals are present on normal trusted reports, including 24 h and 25 h close margins;
+  // omitted on the stale recovery report; and present again after cleanup or a same-day trust blip.
+  auto checkDaily = [&](const char *id, bool trusted, bool due, time_t age, bool expected) {
+    in = In(); in.mode = SystemConfig::OCCUPANCY; in.trusted = trusted; in.boundaryDue = due;
+    in.lastDailyCleanup = in.boundary - age; obs = Obs{};
+    SensorManager::instance()._sensor = &PIRSensor::instance();
+    run(0);
+    const bool present = strstr(obs.data, "\"dailyoccupancy\":") != nullptr;
+    if (present != expected || !strstr(obs.data, "\"occupancy\":1")) {
+      printf("FAIL %s: %s\n", id, obs.data); fails++;
+    }
+  };
+  checkDaily("daily_untrusted", false, false, 0, false);
+  checkDaily("daily_normal", true, false, 0, true);
+  checkDaily("daily_close_86400", true, true, 86400, true);
+  checkDaily("daily_close_90000", true, true, 90000, true);
+  checkDaily("daily_recovery", true, true, 90001, false);
+  checkDaily("daily_after_cleanup", true, false, 0, true);
+  checkDaily("daily_blip_untrusted", false, false, 0, false);
+  checkDaily("daily_blip_trusted", true, false, 0, true);
   // Trust changing within one call (a cloud sync lands between the time sample and the check): no timestamp either way.
   for (int before = 0; before < 2; before++) for (int m = 0; m < 3; m++) {
     in = In(); in.mode = m; in.trusted = before; in.trustAfterNow = !before; obs = Obs{};

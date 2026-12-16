@@ -541,5 +541,9 @@ mutate_and_expect_failure "clamp without start < boundary" "close: (close 24|a s
   "if (start < boundary) closeAt" "closeAt"
 mutate_and_expect_failure "clamp with start <= boundary" "close: (close 24|a session with start == boundary)" "state/State_Common.h" \
   "if (start < boundary) closeAt" "if (start <= boundary) closeAt"
+mutate_and_expect_failure "daily total ignores clock trust" "daily report: untrusted" "sensors/PIRSensor.cpp" \
+  "Clock::isTrusted() && " ""
+mutate_and_expect_failure "daily total ignores overdue close" "daily report: overdue recovery" "sensors/PIRSensor.cpp" \
+  "closeCheck.due && " "false && "
 
 echo "occupancy_report_by_mode_test: clean run passed and all mutations detected"
