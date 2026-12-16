@@ -56,3 +56,9 @@ Recovering the counts from untrusted time; an elapsed-time reset (the device can
 
 ## Rollback
 Revert the PR. Reports carry `dailyoccupancy` always, as in 5003.
+
+## Amendment 1 (architect, 16 Dec 2026, after Step 0): overrides the body where they differ
+1. **Webhook empty value.** No separate Ubidots test. The hook (`Ubidots-Sensor-Hook-v1`, Particle integration 698c7f8d0fc4503f57428c3e) maps `"dailyoccupancy": "{{dailyoccupancy}}"`, so an absent field most likely posts `""`. The bench checks the empty-value behaviour in the Particle webhook log (per-variable response; the hook's response template reads only `occupancy.0.status_code` and will not show it) and in Dev-14's Ubidots `dailyoccupancy` series. A template fix, if needed, is a separate Particle integration change by Chip, not part of this WO.
+2. **Condition (replaces Change item 2's "Step 0 picks").** `dailyoccupancy` is omitted when the clock is untrusted, **or** when the boundary is due and `lastDailyCleanup + 90000 < boundary` (more than one close missed; 90000 s = 25 h so a DST fall-back day does not trip it). The decision is made in `PIRSensor::reportFields` (`src/sensors/PIRSensor.cpp`), from `Clock::isTrusted()`, `DailyBoundary::check(Time.now())` and `SystemConfig::get_lastDailyCleanup()`. No new persisted field, no change to the sensor interface. A fresh or factory-reset device (`lastDailyCleanup` 0) omits the total on its first close report; accepted (the total is 0).
+3. **Step 0 evidence behind it:** `WO-2026-12-15-001-step0-report.md` (the 4 Dec 06:08:15Z recovery: one report built trusted before the boundary ran, `totalMin=1438`, `boundary - lastDailyCleanup` = 691198 s; normal close margin 86400 - delay, 90000 - delay on a 25 h day; same-day blip keeps the total).
+4. **Tests:** update `tests/report_payload_golden_test.sh` (and `tests/fixtures/report_payload_golden.txt` if needed), `tests/report_payload_fields_test.py`, `tests/occupancy_report_by_mode_test.cpp`.
