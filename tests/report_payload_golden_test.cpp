@@ -52,7 +52,9 @@ static const char *const cn[NC] = {"Time.now", "Time.minute", "Time.second", "fr
 static int calls[NC];
 namespace Clock { bool isTrusted() { return in.trusted; } }
 namespace DailyBoundary {
-Result check(time_t) { return {in.boundaryDue, in.boundary, 22}; }
+Result check(time_t) {
+  return in.trusted ? Result{in.boundaryDue, in.boundary, 22} : Result{false, 0, 0};
+}
 }
 
 // Device OS values (lib/StorageHelperRK/automated-test/UnitTestLib/Particle.h:203-206).
@@ -174,7 +176,7 @@ int main(int argc, char **argv) {
     int expect[NC]; for (int &e : expect) e = 1;
     expect[NOW] = in.mode == 1 ? 2 : 1;
     expect[OCC] = in.mode == 1;
-    expect[TOTOCC] = in.mode == 1 && in.trusted &&
+    expect[TOTOCC] = in.mode == 1 && in.boundary != 0 &&
                      !(in.boundaryDue && in.lastDailyCleanup + 90000 < in.boundary);
     expect[HOURLY] = expect[DAILY] = in.mode != 1;
     // The factory is only consulted (type read first) when no sensor was built; it errors once per unimplemented type.
@@ -217,9 +219,10 @@ int main(int argc, char **argv) {
   };
   checkDaily("daily_untrusted", false, false, 0, false);
   checkDaily("daily_normal", true, false, 0, true);
-  checkDaily("daily_close_86400", true, true, 86400, true);
+  checkDaily("daily_close_86398", true, true, 86398, true);
+  checkDaily("daily_close_89998", true, true, 89998, true);
   checkDaily("daily_close_90000", true, true, 90000, true);
-  checkDaily("daily_recovery", true, true, 90001, false);
+  checkDaily("daily_recovery", true, true, 691198, false);
   checkDaily("daily_after_cleanup", true, false, 0, true);
   checkDaily("daily_blip_untrusted", false, false, 0, false);
   checkDaily("daily_blip_trusted", true, false, 0, true);

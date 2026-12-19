@@ -82,9 +82,13 @@ bool publishDiagnosticSafe(const char *, const char *, PublishFlags) { return tr
 bool isClockTrusted() { return true; }
 namespace Clock {
 bool trusted = true;
+int isTrustedCalls = 0;
 Openness opennessValue = Openness::Open;
 bool isTimeValid() { return true; }
-bool isTrusted() { return trusted; }
+bool isTrusted() {
+  ++isTrustedCalls;
+  return trusted;
+}
 Openness openness() { return opennessValue; }
 }  // namespace Clock
 
@@ -92,7 +96,12 @@ Openness openness() { return opennessValue; }
 namespace DailyBoundary {
 bool dueValue = false;
 time_t boundaryValue = 0;
-Result check(time_t) { return {dueValue, boundaryValue, 0}; }
+bool trustAfterCheck = false;
+Result check(time_t) {
+  const Result result = {dueValue, boundaryValue, 0};
+  if (trustAfterCheck) Clock::trusted = true;
+  return result;
+}
 }  // namespace DailyBoundary
 
 const pin_t intPin = 13, disableModule = 12, ledPower = 11;
@@ -302,9 +311,11 @@ void arm(const ModeCase &m) {
   CurrentReadings::set_totalOccupiedSeconds(0);
   CurrentReadings::set_lastOccupancyEvent(0);
   Clock::trusted = true;
+  Clock::isTrustedCalls = 0;
   Clock::opennessValue = Clock::Openness::Open;
   DailyBoundary::dueValue = false;
   DailyBoundary::boundaryValue = 0;
+  DailyBoundary::trustAfterCheck = false;
   SystemConfig::set_lastDailyCleanup(Time.nowValue);
   Config::configValid = true;
   Time.nowValue = 1750000000;
@@ -859,38 +870,59 @@ void testDailyOccupancyReportTrust() {
 
   Clock::trusted = false;
   DailyBoundary::dueValue = false;
+  DailyBoundary::boundaryValue = 0;
   CHECK(report() == "\"occupancy\":1,", "daily report: untrusted omits dailyoccupancy");
   CHECK(std::string("{") + fields + "\"battery\":0}" == "{\"occupancy\":1,\"battery\":0}",
         "daily report: untrusted keeps occupancy and valid caller JSON");
 
   Clock::trusted = true;
+  DailyBoundary::boundaryValue = Time.nowValue - 3600;
   CHECK(report() == "\"occupancy\":1,\"dailyoccupancy\":123,",
         "daily report: trusted normal day keeps dailyoccupancy");
   CHECK(validWithCallerSuffix(), "daily report: trusted output keeps valid caller JSON");
 
   DailyBoundary::dueValue = true;
   DailyBoundary::boundaryValue = Time.nowValue;
-  SystemConfig::set_lastDailyCleanup(DailyBoundary::boundaryValue - 86400);
+  SystemConfig::set_lastDailyCleanup(DailyBoundary::boundaryValue - 86398);
   CHECK(report().find("\"dailyoccupancy\":123,") != std::string::npos,
-        "daily report: normal close at the 24 h margin keeps dailyoccupancy");
+        "daily report: normal close keeps dailyoccupancy");
+  SystemConfig::set_lastDailyCleanup(DailyBoundary::boundaryValue - 89998);
+  CHECK(report().find("\"dailyoccupancy\":123,") != std::string::npos,
+        "daily report: DST close below the 25 h margin keeps dailyoccupancy");
   SystemConfig::set_lastDailyCleanup(DailyBoundary::boundaryValue - 90000);
   CHECK(report().find("\"dailyoccupancy\":123,") != std::string::npos,
         "daily report: normal close at the 25 h margin keeps dailyoccupancy");
 
-  SystemConfig::set_lastDailyCleanup(DailyBoundary::boundaryValue - 90001);
+  SystemConfig::set_lastDailyCleanup(DailyBoundary::boundaryValue - 691198);
   CHECK(report() == "\"occupancy\":1,",
         "daily report: overdue recovery report omits stale dailyoccupancy");
 
   DailyBoundary::dueValue = false;
+  DailyBoundary::boundaryValue = Time.nowValue;
   SystemConfig::set_lastDailyCleanup(Time.nowValue);
   CHECK(report().find("\"dailyoccupancy\":123,") != std::string::npos,
         "daily report: after cleanup carries the fresh dailyoccupancy");
 
   Clock::trusted = false;
+  DailyBoundary::boundaryValue = 0;
   CHECK(report() == "\"occupancy\":1,", "daily report: same-day trust blip omits while untrusted");
   Clock::trusted = true;
+  DailyBoundary::boundaryValue = Time.nowValue;
   CHECK(report().find("\"dailyoccupancy\":123,") != std::string::npos,
         "daily report: same-day trust blip restores dailyoccupancy");
+
+  Clock::trusted = false;
+  Clock::isTrustedCalls = 0;
+  DailyBoundary::dueValue = false;
+  DailyBoundary::boundaryValue = 0;
+  DailyBoundary::trustAfterCheck = true;
+  CurrentReadings::set_totalOccupiedSeconds(86331);
+  CHECK(report() == "\"occupancy\":1,",
+        "daily report: check-time untrusted transition omits stale dailyoccupancy");
+  CHECK(Clock::trusted, "daily report: transition stub makes the clock trusted after check");
+  CHECK(Clock::isTrustedCalls == 0,
+        "daily report: reportFields does not consult Clock::isTrusted after check");
+  DailyBoundary::trustAfterCheck = false;
 
   CurrentReadings::set_hourlyCount(12);
   CurrentReadings::set_dailyCount(88);

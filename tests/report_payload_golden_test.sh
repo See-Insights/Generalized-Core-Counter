@@ -126,8 +126,12 @@ mutate "PIR hourly/daily swapped" '(
   "CurrentReadings::get_dailyCount(), CurrentReadings::get_hourlyCount()"
 )' sensors/PIRSensor.cpp
 mutate "PIR dailyoccupancy not in minutes" '("/ 60UL", "/ 30UL")' sensors/PIRSensor.cpp
-mutate "PIR dailyoccupancy ignores clock trust" '("Clock::isTrusted() && ", "")' sensors/PIRSensor.cpp
-mutate "PIR dailyoccupancy ignores overdue close" '("closeCheck.due && ", "false && ")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy drops boundary trust check" '("closeCheck.boundary != 0 &&", "true &&")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy drops overdue check" '("closeCheck.due && ", "false && ")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy uses 24 h overdue threshold" '("90000", "86400")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy reverses overdue comparison" '(" < closeCheck.boundary", " > closeCheck.boundary")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy always emitted" '("if (closeCheck.boundary != 0 &&", "if (true &&")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy never emitted" '("if (closeCheck.boundary != 0 &&", "if (false &&")' sensors/PIRSensor.cpp
 mutate "activeSensor null on closed boot" '("if (_sensor) return _sensor;", "return _sensor;")' gen_active_sensor.inc
 mutate "activeSensor skips PIR fallback" '(": SensorFactory::createSensor(SensorType::PIR);", ": nullptr;")' gen_active_sensor.inc
 mutate "activeSensor consults factory over built sensor" '("if (_sensor) return _sensor;", "")' gen_active_sensor.inc

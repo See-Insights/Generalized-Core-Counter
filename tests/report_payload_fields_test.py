@@ -231,8 +231,10 @@ def main():
     check("float vc = 0.0f;" in body,
           "vc starts at 0.0f, so an implausible or unsampled cell voltage publishes 0.00")
     pir_text = open(PIR).read()
-    check("Clock::isTrusted() && !(closeCheck.due &&" in pir_text,
-          "dailyoccupancy requires a trusted clock and checks an overdue boundary")
+    check("closeCheck.boundary != 0 &&" in pir_text and "Clock::isTrusted()" not in pir_text,
+          "dailyoccupancy uses DailyBoundary::check() as its only clock-trust signal")
+    check("!(closeCheck.due &&" in pir_text,
+          "dailyoccupancy checks an overdue boundary")
     check("SystemConfig::get_lastDailyCleanup() + 90000 < closeCheck.boundary" in pir_text,
           "dailyoccupancy uses the accepted 25 h missed-close margin")
 

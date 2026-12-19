@@ -541,9 +541,17 @@ mutate_and_expect_failure "clamp without start < boundary" "close: (close 24|a s
   "if (start < boundary) closeAt" "closeAt"
 mutate_and_expect_failure "clamp with start <= boundary" "close: (close 24|a session with start == boundary)" "state/State_Common.h" \
   "if (start < boundary) closeAt" "if (start <= boundary) closeAt"
-mutate_and_expect_failure "daily total ignores clock trust" "daily report: untrusted" "sensors/PIRSensor.cpp" \
-  "Clock::isTrusted() && " ""
-mutate_and_expect_failure "daily total ignores overdue close" "daily report: overdue recovery" "sensors/PIRSensor.cpp" \
+mutate_and_expect_failure "daily total drops boundary trust check" "daily report: (untrusted|check-time untrusted transition)" "sensors/PIRSensor.cpp" \
+  "closeCheck.boundary != 0 &&" "true &&"
+mutate_and_expect_failure "daily total drops overdue check" "daily report: overdue recovery" "sensors/PIRSensor.cpp" \
   "closeCheck.due && " "false && "
+mutate_and_expect_failure "daily total uses 24 h overdue threshold" "daily report: DST close below" "sensors/PIRSensor.cpp" \
+  "90000" "86400"
+mutate_and_expect_failure "daily total reverses overdue comparison" "daily report: (normal close|DST close|25 h margin)" "sensors/PIRSensor.cpp" \
+  " < closeCheck.boundary" " > closeCheck.boundary"
+mutate_and_expect_failure "daily total always emitted" "daily report: (untrusted|overdue recovery)" "sensors/PIRSensor.cpp" \
+  "if (closeCheck.boundary != 0 &&" "if (true &&"
+mutate_and_expect_failure "daily total never emitted" "daily report: trusted normal day" "sensors/PIRSensor.cpp" \
+  "if (closeCheck.boundary != 0 &&" "if (false &&"
 
 echo "occupancy_report_by_mode_test: clean run passed and all mutations detected"
