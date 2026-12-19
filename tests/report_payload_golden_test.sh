@@ -87,8 +87,9 @@ mutate() {
   # $1 = label, $2 = python expression building (old, new) from the source text,
   # $3 = file to mutate: gen_publish_region.inc (default), gen_active_sensor.inc or sensors/PIRSensor.cpp
   local label="$1" file="${3:-gen_publish_region.inc}" dir="$work/mut_${1//[^a-z0-9]/_}"
-  mkdir -p "$dir/sensors"
+  mkdir -p "$dir/sensors" "$dir/time"
   cp "$work/real/"*.inc "$dir/"
+  cp "$repo_root/src/time/Clock.h" "$repo_root/src/time/DailyBoundary.h" "$dir/time/"
   local from="$work/real/$file"
   [[ "$file" == sensors/* ]] && from="$repo_root/src/$file"
   python3 - "$from" "$dir/$file" "$2" <<'PY'
@@ -125,6 +126,12 @@ mutate "PIR hourly/daily swapped" '(
   "CurrentReadings::get_dailyCount(), CurrentReadings::get_hourlyCount()"
 )' sensors/PIRSensor.cpp
 mutate "PIR dailyoccupancy not in minutes" '("/ 60UL", "/ 30UL")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy drops boundary trust check" '("closeCheck.boundary != 0 &&", "true &&")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy drops overdue check" '("closeCheck.due && ", "false && ")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy uses 24 h overdue threshold" '("90000", "86400")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy reverses overdue comparison" '(" < closeCheck.boundary", " > closeCheck.boundary")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy always emitted" '("if (closeCheck.boundary != 0 &&", "if (true &&")' sensors/PIRSensor.cpp
+mutate "PIR dailyoccupancy never emitted" '("if (closeCheck.boundary != 0 &&", "if (false &&")' sensors/PIRSensor.cpp
 mutate "activeSensor null on closed boot" '("if (_sensor) return _sensor;", "return _sensor;")' gen_active_sensor.inc
 mutate "activeSensor skips PIR fallback" '(": SensorFactory::createSensor(SensorType::PIR);", ": nullptr;")' gen_active_sensor.inc
 mutate "activeSensor consults factory over built sensor" '("if (_sensor) return _sensor;", "")' gen_active_sensor.inc

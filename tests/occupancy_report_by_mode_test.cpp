@@ -46,11 +46,31 @@
 #include "power/ConnectDecision.h"
 #include "power/ConnectivityPolicy.h"
 #include "power/PowerManager.h"
+#include "time/Clock.h"
+#include "time/DailyBoundary.h"
 
 #include <algorithm>
 #include <iostream>
 #include <string>
 #include <vector>
+
+using pin_t = uint16_t;
+enum PinMode { INPUT, OUTPUT, INPUT_PULLDOWN };
+enum PinState { LOW = 0, HIGH = 1 };
+enum InterruptMode { CHANGE, RISING, FALLING };
+#define PIN_INVALID (0xff)
+inline void pinMode(pin_t, PinMode) {}
+inline void digitalWrite(pin_t, int) {}
+inline void attachInterrupt(pin_t, void (*)(), InterruptMode) {}
+inline void detachInterrupt(pin_t) {}
+struct JSONBufferWriter {
+  JSONBufferWriter(char *, size_t) {}
+  void beginObject() {}
+  void endObject() {}
+  size_t dataSize() { return 0; }
+  JSONBufferWriter &name(const char *) { return *this; }
+  template <typename T> JSONBufferWriter &value(T) { return *this; }
+};
 
 namespace StorageHelperRK {
 std::vector<FlushRecord> flushCalls;
@@ -61,24 +81,31 @@ int initializeCalls = 0;
 bool publishDiagnosticSafe(const char *, const char *, PublishFlags) { return true; }
 bool isClockTrusted() { return true; }
 namespace Clock {
-enum class Openness { Open, Closed, Unknown };
 bool trusted = true;
+int isTrustedCalls = 0;
 Openness opennessValue = Openness::Open;
 bool isTimeValid() { return true; }
-bool isTrusted() { return trusted; }
+bool isTrusted() {
+  ++isTrustedCalls;
+  return trusted;
+}
 Openness openness() { return opennessValue; }
 }  // namespace Clock
 
 // WO-2026-10-29-002: the last close boundary, as DailyBoundary::check() reports it.
 namespace DailyBoundary {
-struct Result {
-  bool due;
-  time_t boundary;
-  uint8_t close;
-};
+bool dueValue = false;
 time_t boundaryValue = 0;
-Result check(time_t) { return {false, boundaryValue, 0}; }
+bool trustAfterCheck = false;
+Result check(time_t) {
+  const Result result = {dueValue, boundaryValue, 0};
+  if (trustAfterCheck) Clock::trusted = true;
+  return result;
+}
 }  // namespace DailyBoundary
+
+const pin_t intPin = 13, disableModule = 12, ledPower = 11;
+#include "sensors/PIRSensor.cpp"
 
 namespace Config {
 bool configValid = true;
@@ -123,7 +150,7 @@ void transitionTo(State next, const char *reason) {
 
 bool ledOn = false;
 uint32_t ledRemainingSec = 0;
-void signalLED(bool on, uint32_t ms = 0) {
+void signalLED(bool on, uint32_t ms) {
   ledOn = on;
   ledRemainingSec = (on && ms) ? ms : 0;  // a timed LED has time remaining, as the real one does
 }
@@ -284,7 +311,12 @@ void arm(const ModeCase &m) {
   CurrentReadings::set_totalOccupiedSeconds(0);
   CurrentReadings::set_lastOccupancyEvent(0);
   Clock::trusted = true;
+  Clock::isTrustedCalls = 0;
   Clock::opennessValue = Clock::Openness::Open;
+  DailyBoundary::dueValue = false;
+  DailyBoundary::boundaryValue = 0;
+  DailyBoundary::trustAfterCheck = false;
+  SystemConfig::set_lastDailyCleanup(Time.nowValue);
   Config::configValid = true;
   Time.nowValue = 1750000000;
   millisValue = 1000000;
@@ -822,6 +854,83 @@ void testEndsAtClose() {
   }
 }
 
+void testDailyOccupancyReportTrust() {
+  char fields[48];
+  CurrentReadings::set_occupied(true);
+  CurrentReadings::set_totalOccupiedSeconds(7384);
+
+  auto report = [&]() {
+    PIRSensor::instance().reportFields(fields, sizeof(fields), SystemConfig::OCCUPANCY);
+    return std::string(fields);
+  };
+  auto validWithCallerSuffix = [&]() {
+    return std::string("{") + fields + "\"battery\":0}" ==
+           "{\"occupancy\":1,\"dailyoccupancy\":123,\"battery\":0}";
+  };
+
+  Clock::trusted = false;
+  DailyBoundary::dueValue = false;
+  DailyBoundary::boundaryValue = 0;
+  CHECK(report() == "\"occupancy\":1,", "daily report: untrusted omits dailyoccupancy");
+  CHECK(std::string("{") + fields + "\"battery\":0}" == "{\"occupancy\":1,\"battery\":0}",
+        "daily report: untrusted keeps occupancy and valid caller JSON");
+
+  Clock::trusted = true;
+  DailyBoundary::boundaryValue = Time.nowValue - 3600;
+  CHECK(report() == "\"occupancy\":1,\"dailyoccupancy\":123,",
+        "daily report: trusted normal day keeps dailyoccupancy");
+  CHECK(validWithCallerSuffix(), "daily report: trusted output keeps valid caller JSON");
+
+  DailyBoundary::dueValue = true;
+  DailyBoundary::boundaryValue = Time.nowValue;
+  SystemConfig::set_lastDailyCleanup(DailyBoundary::boundaryValue - 86398);
+  CHECK(report().find("\"dailyoccupancy\":123,") != std::string::npos,
+        "daily report: normal close keeps dailyoccupancy");
+  SystemConfig::set_lastDailyCleanup(DailyBoundary::boundaryValue - 89998);
+  CHECK(report().find("\"dailyoccupancy\":123,") != std::string::npos,
+        "daily report: DST close below the 25 h margin keeps dailyoccupancy");
+  SystemConfig::set_lastDailyCleanup(DailyBoundary::boundaryValue - 90000);
+  CHECK(report().find("\"dailyoccupancy\":123,") != std::string::npos,
+        "daily report: normal close at the 25 h margin keeps dailyoccupancy");
+
+  SystemConfig::set_lastDailyCleanup(DailyBoundary::boundaryValue - 691198);
+  CHECK(report() == "\"occupancy\":1,",
+        "daily report: overdue recovery report omits stale dailyoccupancy");
+
+  DailyBoundary::dueValue = false;
+  DailyBoundary::boundaryValue = Time.nowValue;
+  SystemConfig::set_lastDailyCleanup(Time.nowValue);
+  CHECK(report().find("\"dailyoccupancy\":123,") != std::string::npos,
+        "daily report: after cleanup carries the fresh dailyoccupancy");
+
+  Clock::trusted = false;
+  DailyBoundary::boundaryValue = 0;
+  CHECK(report() == "\"occupancy\":1,", "daily report: same-day trust blip omits while untrusted");
+  Clock::trusted = true;
+  DailyBoundary::boundaryValue = Time.nowValue;
+  CHECK(report().find("\"dailyoccupancy\":123,") != std::string::npos,
+        "daily report: same-day trust blip restores dailyoccupancy");
+
+  Clock::trusted = false;
+  Clock::isTrustedCalls = 0;
+  DailyBoundary::dueValue = false;
+  DailyBoundary::boundaryValue = 0;
+  DailyBoundary::trustAfterCheck = true;
+  CurrentReadings::set_totalOccupiedSeconds(86331);
+  CHECK(report() == "\"occupancy\":1,",
+        "daily report: check-time untrusted transition omits stale dailyoccupancy");
+  CHECK(Clock::trusted, "daily report: transition stub makes the clock trusted after check");
+  CHECK(Clock::isTrustedCalls == 0,
+        "daily report: reportFields does not consult Clock::isTrusted after check");
+  DailyBoundary::trustAfterCheck = false;
+
+  CurrentReadings::set_hourlyCount(12);
+  CurrentReadings::set_dailyCount(88);
+  PIRSensor::instance().reportFields(fields, sizeof(fields), SystemConfig::COUNTING);
+  CHECK(std::string(fields) == "\"hourly\":12,\"daily\":88,",
+        "daily report: counting-mode bytes are unchanged");
+}
+
 }  // namespace
 
 int main() {
@@ -854,6 +963,7 @@ int main() {
   testConnectedReportsOnce();
   testConnectedEndToEnd();
   testEndsAtClose();
+  testDailyOccupancyReportTrust();
   if (failures != 0) {
     std::cerr << failures << " check(s) failed\n";
     return 1;

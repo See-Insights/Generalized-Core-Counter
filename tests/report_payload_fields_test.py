@@ -103,8 +103,15 @@ def formats(text, pir_text):
     common = common[:-len("%s}")] + ',"timestamp":%lu000}'
     prefixes = [p.replace('\\"', '"') for p in
                 re.findall(r'snprintf\(out, len, "((?:[^"\\]|\\.)*)"', pir_text)]
+    daily = re.search(
+        r'snprintf\(out \+ strlen\(out\), len - strlen\(out\), "((?:[^"\\]|\\.)*)"',
+        pir_text,
+    )
     if len(prefixes) != 2 or common.count('"%s":%i') != 2:
         sys.exit("EXTRACT_FAILED: expected 2 sensor field formats and 2 keyed %%i slots")
+    if not daily:
+        sys.exit("EXTRACT_FAILED: conditional dailyoccupancy format not found")
+    prefixes[0] += daily.group(1).replace('\\"', '"')
     out = []
     for prefix, keys in zip(prefixes, (("alerts", "resets"), ("resets", "alerts"))):
         slots = iter(keys)
@@ -176,9 +183,17 @@ def main():
         check(isinstance(parsed.get(VC_KEY), float),
               "%s: %r parses as an unquoted JSON number" % (name, VC_KEY))
 
-        untrusted = json.loads(rendered.replace(',"timestamp":%s000' % WORST_VALUE["timestamp"], ""))
-        check("timestamp" not in untrusted and list(untrusted) == [k for k in parsed if k != "timestamp"],
-              "%s: untrusted payload is valid JSON, has no timestamp and keeps every other key in order" % name)
+        untrusted_text = rendered.replace(',"timestamp":%s000' % WORST_VALUE["timestamp"], "")
+        if name == "occupancy":
+            untrusted_text = re.sub(r'"dailyoccupancy":\d+,', "", untrusted_text, count=1)
+        untrusted = json.loads(untrusted_text)
+        expected_untrusted = [k for k in parsed if k != "timestamp" and
+                              not (name == "occupancy" and k == "dailyoccupancy")]
+        check("timestamp" not in untrusted and list(untrusted) == expected_untrusted,
+              "%s: untrusted payload is valid JSON and omits only trust-gated fields" % name)
+        if name == "occupancy":
+            check("occupancy" in untrusted and "dailyoccupancy" not in untrusted,
+                  "occupancy: untrusted payload keeps occupancy and omits dailyoccupancy")
 
         string_keys = sorted(k for k, v in parsed.items() if isinstance(v, str))
         check(string_keys == ["key1"],
@@ -215,6 +230,13 @@ def main():
           "vc comes from SensorManager::cachedBatteryVoltage()")
     check("float vc = 0.0f;" in body,
           "vc starts at 0.0f, so an implausible or unsampled cell voltage publishes 0.00")
+    pir_text = open(PIR).read()
+    check("closeCheck.boundary != 0 &&" in pir_text and "Clock::isTrusted()" not in pir_text,
+          "dailyoccupancy uses DailyBoundary::check() as its only clock-trust signal")
+    check("!(closeCheck.due &&" in pir_text,
+          "dailyoccupancy checks an overdue boundary")
+    check("SystemConfig::get_lastDailyCleanup() + 90000 < closeCheck.boundary" in pir_text,
+          "dailyoccupancy uses the accepted 25 h missed-close margin")
 
     print("")
     if failures:
