@@ -2,6 +2,12 @@
 
 This document captures source-traced interpretations of logging fields and patterns observed in field telemetry. These are established through code inspection and live testing, not pattern-matching — intended to prevent repeated re-derivation and misreading across health checks and investigations.
 
+### `Occ: ... session=<s> total=<s>`
+
+**Represents:** Session credit runs through the debounce expiry (last motion plus the debounce), not through the later wake or log time; an earlier boot-anchor or daily-boundary cap still wins.
+
+**Limitation:** If a PIR edge arrives during a stall but is consumed only after idle or sleep closes the expiring session, it starts the next session and up to the stall length can go uncredited (bounded and rare). The no-under-credit claim requires a stable clock with no wall-clock step between open and close.
+
 ## Sleep and Teardown Logging
 
 ### `Sleep: td=Xms cloud=Xms modem=Xms standby=Y/Y mode=Z tier=W occ=V`

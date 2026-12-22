@@ -14,7 +14,7 @@
 set -euo pipefail
 
 repo_root="${0:A:h:h}"
-work="$repo_root/build-tmp/WO-2026-12-21-001-stage6/untrusted_piece_c2_test"
+work="$repo_root/build-tmp/WO-2026-12-21-001-stage6-fix/untrusted_piece_c2_test"
 mkdir -p "$work"
 src="$repo_root/src"
 
@@ -35,9 +35,9 @@ check_structure() {  # $1 = src root
   local r="$1" modes="$1/state/State_Modes.cpp" app="$1/Generalized-Core-Counter.cpp"
   local open_pair
   open_pair=$'session.occupancyStartMs = millis();\n'
-  python3 - "$modes" "$app" "$r/state/StateMachine.h" "$r/state/State_Report.cpp" <<'PY'
+  python3 - "$modes" "$app" "$r/state/StateMachine.h" "$r/state/State_Report.cpp" "$r/state/State_Common.h" <<'PY'
 import re, sys
-modes, app, sm, report = (open(p).read() for p in sys.argv[1:5])
+modes, app, sm, report, common = (open(p).read() for p in sys.argv[1:6])
 def need(cond, msg):
     if not cond:
         print("FAILED:", msg); sys.exit(1)
@@ -53,6 +53,10 @@ need("session.occupancyStartMs = millis();  // straddler" in app, "the boot rest
 need(re.search(r"set_occupancyStartTime\(std::max\(boundary, originalSessionStart\)\);\n\s*session\.occupancyStartMs = millis\(\); session\.pieceUntrusted = !Clock::isTrusted\(\);", report) is not None, "the boundary reopen must set occupancyStartMs = millis() and pieceUntrusted = !Clock::isTrusted()")
 need("session.occupancySessionBootAnchor = CurrentReadings::get_occupied() && !session.pieceUntrusted" in app, "the B3 boot anchor must stay for a trusted boot only")
 need("pre-boot part dropped" in app, "setup() must log the dropped straddler part")
+# The trusted debounce-expiry cap keeps all three guards and remains between the boot cap and total arithmetic.
+cap = "if (timeValid && !piece && last != 0) {"
+need(common.count(cap) == 1, "the trusted debounce-expiry cap must retain timeValid, !piece and last != 0")
+need(common.index("if (session.occupancySessionBootAnchor != 0) {") < common.index(cap) < common.index("const uint32_t previousTotal"), "the trusted debounce-expiry cap must remain after the boot-anchor block and before previousTotal")
 # RAM only.
 need("uint32_t occupancyStartMs" in sm and "bool pieceUntrusted" in sm, "piece fields must be SessionState (RAM) members")
 PY
@@ -319,6 +323,16 @@ void testTrustedCapAcrossMillisWrap() {
   assert(r.valid && r.sessionSeconds == 570);
 }
 
+void testTrustedCapAcrossSignedMillisBoundary() {
+  trusted_session(1000, 1605, 2147483000UL, 2147484000UL);
+  const OccupancyCloseResult shortElapsed = closeOccupancySessionSafely("signed-boundary-short");
+  assert(shortElapsed.valid && shortElapsed.sessionSeconds == 605);
+
+  trusted_session(1000, 1605, 2147483000UL, 2147884000UL);
+  const OccupancyCloseResult longElapsed = closeOccupancySessionSafely("signed-boundary-long");
+  assert(longElapsed.valid && longElapsed.sessionSeconds == 504);
+}
+
 // Close clears both piece fields; the boundary reopen (a trusted piece) and a fresh open set them.
 void testClosedPieceClearsFieldsAndReopenSetsThem() {
   world(300000);
@@ -399,6 +413,7 @@ int main() {
   testEarlierTrustedCapsStillWin();
   testZeroLastEventSkipsCap();
   testTrustedCapAcrossMillisWrap();
+  testTrustedCapAcrossSignedMillisBoundary();
   testClosedPieceClearsFieldsAndReopenSetsThem();
   testPieceIgnoresWallStartChecks();
   testNextPieceStartsClean();
@@ -409,7 +424,7 @@ int main() {
 }
 CPP
   } > "$out"
-  clang++ -std=c++17 -w -o "$work/driver" "$out" && "$work/driver"
+  clang++ -std=c++17 -w -fsanitize=undefined -fno-sanitize-recover -o "$work/driver" "$out" && "$work/driver"
 }
 build_and_run "$src/state/State_Common.h" "$src/state/State_Modes.cpp"
 print "driver and structure ok"
@@ -466,5 +481,8 @@ mutate "restore start>now+5 check for pieces" state/State_Common.h "if (!piece &
 mutate "remove the trusted debounce-expiry cap" state/State_Common.h $'\tconst uint32_t last = CurrentReadings::get_lastOccupancyEvent();\n\tif (timeValid && !piece && last != 0) {\n\t\tconst uint32_t elapsed = (uint32_t)millis() - last;\n\t\tconst time_t expiry = now - (time_t)(elapsed / 1000UL) + (time_t)(occupancyDebounceMs() / 1000UL);\n\t\tcloseAt = std::min(closeAt, expiry);\n\t}\n' ""
 mutate "turn the trusted debounce cap into a floor" state/State_Common.h "closeAt = std::min(closeAt, expiry);" "closeAt = std::max(closeAt, expiry);"
 mutate "drop the zero-last guard" state/State_Common.h "if (timeValid && !piece && last != 0) {" "if (timeValid && !piece) {"
+mutate "use signed elapsed at the 2^31 boundary" state/State_Common.h "const uint32_t elapsed = (uint32_t)millis() - last;" "const int32_t elapsed = (int32_t)millis() - (int32_t)last;"
+mutate "drop the timeValid cap guard" state/State_Common.h "if (timeValid && !piece && last != 0) {" "if (!piece && last != 0) {"
+mutate "drop the piece cap guard" state/State_Common.h "if (timeValid && !piece && last != 0) {" "if (timeValid && last != 0) {"
 
 print "untrusted_piece_c2_test: piece paths, trusted debounce-expiry caps and all mutations detected"
