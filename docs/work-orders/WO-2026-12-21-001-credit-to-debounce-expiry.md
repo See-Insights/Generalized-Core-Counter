@@ -48,3 +48,12 @@ Why Dev-09's wakes run late (a sleep-path question; it may belong with the bread
 
 ## Rollback
 Revert the PR. Sessions are credited to the wake time again.
+
+## Amendment 1 (Chip, 22 Dec 2026, after Stage 7 round 1 on `263a4db`: NOT VERIFIED; recorded by Claude Code; it overrides the body where they differ)
+Round 1 finding (Medium, src): a PIR edge pending when the idle or sleep path closes (the close runs before the edge is consumed and opens the next session) makes the cap credit less than baseline (564 s against 599 s in Codex's replay).
+1. **Cap only when no PIR edge is pending at close.** With an edge pending, keep today's `closeAt`. The no-under-credit claim is stated **on a stable clock** (a trusted step of the wall clock between open and close is an existing limitation). If the pending signal cannot be read cleanly at both close sites, stop and report.
+2. **Add Codex's 2^31 wrap check** (`last` and `millis()` straddling 2^31 so a signed subtraction fails; run under UBSan) to the host test.
+3. **Add the `Occ: session/total` line to `docs/FIELD_MEANINGS_REFERENCE.md`:** the credit runs to the debounce expiry, not to the log time, and the earlier caps (boundary, boot anchor) still win.
+4. Keep Codex's added guard scope checks (`timeValid`, `!piece`). Fix round by Copilot (standard, medium); `src/` hard cap +6; then Stage 7 round 2 (final) by Codex (top, high).
+
+**Read-site finding (Claude Code, 22 Dec, before dispatch): item 1 is not a clean read at both sites; stopped for the architect.** `PIRSensor::_motionDetected` is a private static (`PIRSensor.h:190`) with no accessor, no `ISensor` or `SensorManager` query exists, and the awake path clears it in `loop()` before the close. At the sleep site the pending edge is the `pirWake` argument of `processSleepWakeEvent` (`State_Modes.cpp:145`); the code there says the ISR flag may not survive ULTRA_LOW_POWER sleep (`:164-166`), so the flag is not a reliable signal at that site. The idle site (`State_Idle.cpp:52`) has only the flag. Two different signals, and `closeOccupancySessionSafely()` (default `closeAt` parameter) has no way to receive either today.
