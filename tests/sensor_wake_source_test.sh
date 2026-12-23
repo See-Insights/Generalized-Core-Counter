@@ -29,7 +29,8 @@ i = mgr.index("ISensor* SensorManager::activeSensor() {")
 open(f"{out}/gen_active_sensor.inc", "w").write(mgr[i:mgr.index("\n}\n", i) + 3])
 PY
 c++ -std=c++17 -Wall -Wextra -I"$work" -I"$tests_dir/stubs/pir_lifecycle" -I"$src_dir" -I"$repo_root/src" \
-  "$tests_dir/sensor_wake_source_test.cpp" "$src_dir/sensors/PIRSensor.cpp" -o "$work/bin"
+  "$tests_dir/sensor_wake_source_test.cpp" "$src_dir/sensors/PIRSensor.cpp" \
+  "$tests_dir/stubs/pir_lifecycle/ReportFieldsTime.cpp" -o "$work/bin"
 "$work/bin"
 [[ -n "${WAKE_SRC_DIR:-}" ]] && exit 0
 mutant() {  # $1 label, then (file under src/, old, new) triples
