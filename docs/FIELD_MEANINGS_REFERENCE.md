@@ -2,6 +2,12 @@
 
 This document captures source-traced interpretations of logging fields and patterns observed in field telemetry. These are established through code inspection and live testing, not pattern-matching — intended to prevent repeated re-derivation and misreading across health checks and investigations.
 
+### `Occ: ... session=<s> total=<s>`
+
+**Represents:** Session credit runs to the debounce expiry, where "last motion" is the recorded processing timestamp of the last PIR edge, not necessarily the physical edge. On the trusted path, an earlier boot-anchor or daily-boundary cap still wins. An untrusted-open piece ignores those caps and is credited from its own `millis()` (for example, 300 s despite a boundary 50 s after opening).
+
+**Limitation (stable clock):** A PIR edge pending during a stall and consumed only after idle or sleep closes the expiring session starts the next session; the stretch up to the processing delay can go uncredited (replay: 564 s credited against 599 s). Conversely, delayed processing can extend the credited tail (motion at 0 and +250 s, the +250 s edge consumed at +400 s, expiry at +700 s: 600 s credited against 550 s of real occupancy). A trusted wall-clock step between open and close shifts the credit by the step (a -30 s step gives 540 s for a real 570 s session). These cases are expected to be rare; their frequency has not been measured.
+
 ## Sleep and Teardown Logging
 
 ### `Sleep: td=Xms cloud=Xms modem=Xms standby=Y/Y mode=Z tier=W occ=V`

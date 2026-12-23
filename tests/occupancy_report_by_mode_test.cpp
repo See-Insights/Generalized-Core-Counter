@@ -766,7 +766,7 @@ void testEndsAtClose() {
 
     // closeHour == 24: the session carried across midnight starts at the boundary (start == boundary). Detections
     // 00:00-06:00 are ignored and it ends on its debounce with normal credit: debounce expiry minus the boundary.
-    constexpr time_t kExpirySec = (kDebounceMs + 1000) / 1000;
+    constexpr time_t kExpirySec = kDebounceMs / 1000;
     armClosed(m, Clock::Openness::Closed);
     CurrentReadings::set_occupied(true);
     CurrentReadings::set_occupancyStartTime(DailyBoundary::boundaryValue);
@@ -778,7 +778,7 @@ void testEndsAtClose() {
     CHECK_MODE(m, CurrentReadings::get_lastOccupancyEvent() == millisValue && CurrentReadings::get_occupied(),
                "close: close 24: a detection does not extend the carried session");
     millisValue += kDebounceMs + 1000;
-    Time.nowValue += kExpirySec;
+    Time.nowValue += (kDebounceMs + 1000) / 1000;
     ledOn = true;
     ledRemainingSec = 0;
     loopOnce();
@@ -816,8 +816,8 @@ void testEndsAtClose() {
       openAtCloseDebounceExpired();
       Time.nowValue += (kDebounceMs + 1000) / 1000;
       loopOnce();
-      CHECK_MODE(m, !CurrentReadings::get_occupied() && CurrentReadings::get_totalOccupiedSeconds() == 600 + (kDebounceMs + 1000) / 1000,
-                 std::string("close: ") + who + ": the debounce close is not clamped");
+      CHECK_MODE(m, !CurrentReadings::get_occupied() && CurrentReadings::get_totalOccupiedSeconds() == 600 + kDebounceMs / 1000,
+                 std::string("close: ") + who + ": the debounce close is capped at its expiry");
     }
   }
 }
