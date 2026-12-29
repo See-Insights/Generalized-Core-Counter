@@ -388,6 +388,12 @@ inline OccupancyCloseResult closeOccupancySessionSafely(const char *path, time_t
 		session.occupancySessionBootAnchor = 0;
 		closeAt = std::min(closeAt, std::min(bootEpoch, anchor + (time_t)(occupancyDebounceMs() / 1000UL)));
 	}
+	const uint32_t last = CurrentReadings::get_lastOccupancyEvent();
+	if (timeValid && !piece && last != 0) {
+		const uint32_t elapsed = (uint32_t)millis() - last;
+		const time_t expiry = now - (time_t)(elapsed / 1000UL) + (time_t)(occupancyDebounceMs() / 1000UL);
+		closeAt = std::min(closeAt, expiry);
+	}
 	const uint32_t previousTotal = CurrentReadings::get_totalOccupiedSeconds();
 	result.totalSeconds = previousTotal;
 
