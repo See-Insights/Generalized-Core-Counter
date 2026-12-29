@@ -7,11 +7,11 @@
 v50.4 ships on this basis instead of the pass conditions in the WO's "Bench" section:
 
 - **Host tests and two Codex verification rounds.** Round 1 NOT VERIFIED (one Medium in `src/`), fixed by Amendment 2; round 2 VERIFIED at `04c0f4e` with 0 findings. CI host tests run on the PR.
-- **Dev-09 serial, 25–27 Dec:** trust lost at the reboot, both closes skipped, naps, no night sleep. As stated by the architect and Chip; Claude Code did not re-read the serial for this record (AWS sign-in expired).
+- **Dev-09 serial, 25–27 Dec:** trust lost at the reboot, both closes skipped, naps, no night sleep. Confirmed by Claude Code from the serial log (DynamoDB, 29 Dec): a restart at 25 Dec 08:01Z, then no `trusted=1` line through 27 Dec 06:30Z (where the lines read for this end); the daily total read 469 at the 25 Dec close, 1087 after the 26 Dec close and 1430 on 27 Dec, so it never reset; the only `Sleep:` lines are `reason=debounce` (300 s or less). The log has no version line: that the bench image ran from 08:01Z is inferred from the behaviour (still trusted before it with a sync over 1 h old).
 - **Bench item 4 (WO-2026-12-15-001, empty `dailyoccupancy`): PASS** by Chip's direct Ubidots test.
 - **Live field check: moved to the first v50.4 wave**, because the Singapore Borons can't register.
 
-**Not shown on a device:** the WO's two antenna-off runs, past the carry expiry and across a close, are not recorded as run. So no device result shows the total omitted when untrusted and correct again on the next stable day.
+**Not shown on a device:** the WO's two antenna-off runs, past the carry expiry and across a close, are not recorded as run. So no device result shows the total omitted when untrusted and correct again on the next stable day. The serial does not print report payloads, so it does not show `dailyoccupancy` being left out.
 
 ## Bench item 4: what Ubidots does with an empty `dailyoccupancy` — PASS
 
