@@ -13,5 +13,6 @@ trap 'rm -rf "$work"' EXIT
 
 clang++ -std=c++17 -Wall -Wextra -pedantic \
   -I"$tests_dir/stubs/pir_lifecycle" -I"$src_dir" -I"$repo_root/src" \
-  "$tests_dir/pir_sensor_lifecycle_test.cpp" "$src_dir/sensors/PIRSensor.cpp" -o "$work/bin"
+  "$tests_dir/pir_sensor_lifecycle_test.cpp" "$src_dir/sensors/PIRSensor.cpp" \
+  "$tests_dir/stubs/pir_lifecycle/ReportFieldsTime.cpp" -o "$work/bin"
 "$work/bin"

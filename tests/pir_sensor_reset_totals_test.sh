@@ -23,7 +23,8 @@ calls = re.findall(r"current\.(set_\w+\([^)]*\));", b)
 open(sys.argv[2], "w").write("\n".join(c for c in calls if "lastCountTime" not in c) + "\n")
 PY
   c++ -std=c++17 -Wall -Wextra -pedantic -I"$tests_dir/stubs/pir_lifecycle" -I"$s" -I"$repo_root/src" \
-    "$tests_dir/pir_sensor_reset_totals_test.cpp" "$s/sensors/PIRSensor.cpp" -o "$work/bin"
+    "$tests_dir/pir_sensor_reset_totals_test.cpp" "$s/sensors/PIRSensor.cpp" \
+    "$tests_dir/stubs/pir_lifecycle/ReportFieldsTime.cpp" -o "$work/bin"
   "$work/bin" "$work/central.txt" || return 1
   # WO-2026-10-15-002: every resetTotals( outside its declarations and the PIR definition is a caller,
   # and the only callers are the daily close and the hourly COUNTING reset.
