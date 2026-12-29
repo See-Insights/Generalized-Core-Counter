@@ -16,6 +16,12 @@ All notable changes to this project will be documented in this file.
 
 - (none)
 
+## [v50.4] - 2026-12-29
+
+### Changed
+
+- No dailyoccupancy when the clock can't place the day (#273), sessions credited to the debounce expiry (#274)
+
 ## [v50.3] - 2026-12-11
 
 ### Changed
