@@ -1,6 +1,6 @@
 # WO-2026-12-29-001: M-SoM bring-up (Muon and M.2 SoM Breakout v1.0), milestone M1: boot, count, report, ULP sleep
 
-**Author:** architect, 29 Dec 2026 · **Status:** APPROVED (Chip, 29 Dec 2026, Stage 5) · **Release:** none (bench only; not in v50.4) · **Origin:** the Singapore Boron bench can no longer register on Singtel (BRN404X is a North America device); Chip needs a local Singapore bench on M-SoMs. **Bench hardware (Chip, 29 Dec):** an M.2 SoM Breakout Board v1.0 (M635e fitted now) is the first target; a Muon later. Also on hand: an M.2 SoM Eval Board v1.1 with M524 and B404 SoMs.
+**Author:** architect, 29 Dec 2026 · **Status:** APPROVED (Chip, 29 Dec 2026, Stage 5) · **Release:** none (bench only; not in v50.4) · **Origin:** the Singapore Boron bench can no longer register on Singtel (BRN404X is a North America device); Chip needs a local Singapore bench on M-SoMs. **Bench hardware (Chip, 29 Dec):** an M.2 SoM Breakout Board v1.0 is the first target; a Muon later. **Bench SoM: M524** (Chip, 29 Dec; LTE Cat 1 on SingTel and StarHub). The M635e that was fitted is LTE-M/2G (no NB-IoT). Also on hand: an M.2 SoM Eval Board v1.1 with M524 and B404 SoMs.
 **Base:** `main` after the v50.4 tag · **Branch:** `wo/2026-12-29-001-muon-m1`.
 **Workflow:** `AI_DEVELOPMENT_WORKFLOW.md` §3 Stages 5–8; §4; §6.
 **Agents (§5):**
@@ -30,7 +30,7 @@ One pin map for every M-SoM board, using plain SoM pins that both boards bring o
 1. **Breakout v1.0 pins:** are D2, D3, D6 and D26 brought out on its headers, and is anything on the board already wired to them (LED, button, PMIC, SD card)? What does D7 do on the breakout?
 2. **No RTC on the breakout:** does it have an AM1805? If not, confirm GCC boots without a reset loop when the AM18x5 bind fails (`PreBindRtc`, `ExternalRtc::ensureBound` with `AUTO_CLOCK_SOURCE_INTERNAL_ON_FAIL`, `ExternalWatchdog.init` failing), and that clock trust then comes from cloud syncs only (as on Trail02).
 3. **Power on the breakout:** PMIC and fuel gauge present? Same MAX17043 as the Muon? How it's powered (USB-C, LiPo).
-4. **SoM choice for Singapore:** M635 (LTE-M/NB-IoT global) versus M524 (Cat 1, APAC). Which is the safer bench SoM on Singtel? Both build as `msom`. (The B404 is a B-SoM, `bsom`, North America LTE-M: out of scope.)
+4. **SoM choice for Singapore:** M635 (LTE-M/2G, global; no NB-IoT) versus M524 (Cat 1, APAC). Which is the safer bench SoM on Singtel? Both build as `msom`. (The B404 is a B-SoM, `bsom`, North America LTE-M: out of scope.)
 
 ## Before Stage 6 (Copilot confirms, in its transcript)
 - Every use of `BLUE_LED`, `WAKEUP_PIN` and `TMP36_SENSE_PIN` is safe with `PIN_INVALID` on msom (no `attachInterrupt`, no wake-source add on an invalid pin). File:line for each.
@@ -44,7 +44,8 @@ One pin map for every M-SoM board, using plain SoM pins that both boards bring o
 1. A new Particle product for the M-SoM bench (msom platform; 42131 is Boron-only), with a default-settings ledger copied from 42131 and the Ubidots webhook shared to it.
 2. The SoM set up once at setup.particle.io (on a Muon this also turns on PMIC detection and the header power rail).
 3. Power as the board requires (Muon: USB-C PD; breakout: per Step 0 addendum item 3); indoors only (no thermal charge cut-off yet).
-4. Jumpers: exerciser output to D2, ground to GND (on the Muon: header pins 11 and 9; on the breakout: per Step 0 addendum item 1); check the exerciser's output is 3.3 V.
+4. Jumpers: exerciser output to D2, ground to GND (on the Muon: header pins 11 and 9; **on the breakout: header pin 28 (D2) and pin 9 (GND)**); check the exerciser's output is 3.3 V.
+   - **Exerciser supply on the breakout:** main (always-on) 3V3, not the D23 aux rail. The 60-way header has **no** always-on 3V3 pin: pin 8 is 3V3_AUX (v1.0 schematic). Take 3V3 from the test point marked **3V3**, or give the exerciser its own supply.
 
 ## Bench (Singapore, Breakout v1.0 first, USB flash of a local msom build)
 Pass: boots without a reset loop; reports arrive on Singtel; the header stays powered through ULP sleep; it wakes on both an exerciser pulse and the timer; on an undisturbed day, `dailyoccupancy` lands in 453–464 min.
