@@ -31,14 +31,20 @@ def structural(main_text, hdr_text, resetcause_text, publisher_text):
     body = sm.group(1) if sm else ""
     if "hal_rtc_set_time" not in body or "get(back)" not in body or body.index("hal_rtc_set_time") > body.index("get(back)"):
         errs.append("set() does not read the chip back after hal_rtc_set_time")
-    if "ExternalRtc::ensureBound(Am18x5" not in m:
-        errs.append("setup() does not call ExternalRtc::ensureBound(Am18x5, ...)")
-    if not re.search(r"\.i2c\(Wire\)\.interruptPin\(WKP\)\s*\.capabilities", m) or ".watchdogPin(" in m:
-        errs.append("fleet config is not Wire/WKP with no watchdog pin (the feed goes through the WDT register)")
-    if ".capabilities(particle::RtcCap::AUTO_CLOCK_SOURCE_INTERNAL_ON_FAIL)" not in m:
-        errs.append("fallback capability missing from the fleet config")
-    if ".clockSource(particle::RtcClockSource::EXTERNAL)" not in m:
-        errs.append("clock source EXTERNAL missing from the fleet config")
+    configs = re.findall(r"ExternalRtc::ensureBound\(Am18x5,(.*?)\);", m, re.S)
+    if len(configs) != 2:
+        errs.append("setup() must have separate M-SoM and fleet ExternalRtc configurations")
+    else:
+        msom, fleet = configs
+        if ".i2c(Wire)" not in msom or ".interruptPin(" in msom or ".watchdogPin(" in msom:
+            errs.append("M-SoM config must use Wire with no interrupt or watchdog pin")
+        if ".i2c(Wire).interruptPin(WKP)" not in fleet or ".watchdogPin(" in fleet:
+            errs.append("fleet config is not Wire/WKP with no watchdog pin (the feed goes through the WDT register)")
+        for name, config in (("M-SoM", msom), ("fleet", fleet)):
+            if ".capabilities(particle::RtcCap::AUTO_CLOCK_SOURCE_INTERNAL_ON_FAIL)" not in config:
+                errs.append(f"fallback capability missing from the {name} config")
+            if ".clockSource(particle::RtcClockSource::EXTERNAL)" not in config:
+                errs.append(f"clock source EXTERNAL missing from the {name} config")
     if m.index("ensureBound") > m.index("ensureRetainedLoopForensicsInitialized();"):
         errs.append("bind must come before the first Time-dependent setup work")
     if "RESET_CAUSE_EXRTC_BINDING_DELETE" in strip(resetcause_text):
@@ -137,6 +143,7 @@ def main():
         "readback-before-set": (main_text, rc, pub, hdr.replace("hal_rtc_set_time(&tv, &opt) != 0) return false;\n  time_t back = 0;\n  return get(back)", "time_t back = 0; get(back);\n  if (hal_rtc_set_time(&tv, &opt) != 0) return false;\n  return true && get(back)", 1)),
         "setup-left-in": (main_text.replace("ExternalRtc::ensureBound(Am18x5", "ab1805.withFOUT(WKP).setup(); ExternalRtc::ensureBound(Am18x5", 1), rc, pub),
         "guard-kept": (main_text + "\nRESET_CAUSE_EXRTC_BINDING_DELETE", rc, pub),
+        "msom-pin-restored": (main_text.replace(".i2c(Wire)\n      .capabilities", ".i2c(Wire).interruptPin(WKP)\n      .capabilities", 1), rc, pub),
         "pin-restored": (main_text.replace(".interruptPin(WKP)", ".interruptPin(WKP).watchdogPin(WATCHDOG_DONE_PIN)", 1), rc, pub),
         "wrong-pin": (main_text.replace("interruptPin(WKP)", "interruptPin(D4)", 1), rc, pub),
         "no-fallback-cap": (main_text.replace(".capabilities(particle::RtcCap::AUTO_CLOCK_SOURCE_INTERNAL_ON_FAIL)", ".capabilities(particle::RtcCap::NONE)", 1), rc, pub),

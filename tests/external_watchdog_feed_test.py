@@ -29,10 +29,10 @@ def strip(code):
 
 
 def fleet_has_watchdog_pin(m):
-    chain = re.search(r"ExternalRtc::ensureBound\(Am18x5,(.*?)\);", m, re.S)
-    if not chain:
+    chains = re.findall(r"ExternalRtc::ensureBound\(Am18x5,(.*?)\);", m, re.S)
+    if not chains:
         return None
-    return ".watchdogPin(" in chain.group(1)
+    return any(".watchdogPin(" in chain for chain in chains)
 
 
 def simulate(pin_configured, feeds_enabled=True):
