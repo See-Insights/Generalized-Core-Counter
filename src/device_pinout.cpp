@@ -108,13 +108,7 @@ const pin_t ledPower      = MISO;
 bool initializePinModes() {
     // Keep carrier inputs passive here; any pull-ups/drive assumptions are
     // owned by the carrier hardware and the AB1805 wiring.
-#if PLATFORM_ID == PLATFORM_MSOM
-    pinMode(BUTTON_PIN, INPUT_PULLUP);
-#else
-#line 85
-    pinMode(BUTTON_PIN, INPUT);    // User button on the carrier board - external pull-up on carrier
-#endif
-#line 86
+    pinMode(BUTTON_PIN, BUTTON_PIN_MODE);
     pinMode(WAKEUP_PIN, INPUT_PULLUP);    // AB1805 FOUT/nIRQ (open-drain, active-LOW, needs pull-up)
     pinMode(BLUE_LED, OUTPUT);     // On-module status LED
     return true;

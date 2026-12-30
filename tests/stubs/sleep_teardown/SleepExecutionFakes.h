@@ -34,6 +34,7 @@ typedef uint16_t pin_t;
 constexpr pin_t PIN_INVALID = 0xFFFF, BUTTON_PIN = 4, WAKEUP_PIN = 7;
 enum InterruptMode { RISING = 1, FALLING = 2 };
 enum PinMode { INPUT = 0, INPUT_PULLUP = 2 };
+constexpr PinMode BUTTON_PIN_MODE = INPUT;
 enum { LOW = 0, HIGH = 1 };
 constexpr int NETWORK_INTERFACE_CELLULAR = 3;
 enum class SystemSleepMode { ULTRA_LOW_POWER, STOP, HIBERNATE };
