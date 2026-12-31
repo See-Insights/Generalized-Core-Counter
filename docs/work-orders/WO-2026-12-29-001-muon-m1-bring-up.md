@@ -12,7 +12,11 @@ Step 0 is done (Claude Code, 29 Dec, read-only; record: `WO-2026-12-29-001-step0
 
 ## Budget
 - **`src/`: +25 net target, hard cap +40.** Above +40, stop and report.
-- **The Boron build must not change:** the Boron `.bin` built from this branch is byte-identical to the one built from its base. That is the test that M1 can't affect the fleet.
+- **The Boron build must not change:** that is the test that M1 can't affect the fleet. Criterion as amended by ruling 2 below: identical code and data; only build fingerprints differ.
+
+## Architect rulings (31 Dec 2026)
+1. **Device OS 6.6.1:** the msom bench image builds on 6.6.1, and installing that toolchain is part of this WO. The Boron stays on 6.6.0 here; the Boron fleet moves to 6.6.1 in its own release with its own soak (v50.5 if breadcrumb 28 forces one, otherwise after GA).
+2. **Boron check:** "identical code and data; only build fingerprints differ" is accepted, **provided the closing record lists the differing byte ranges and shows they are only the build fingerprint and module trailer (checksum or hash).** The ranges and the proof are in `WO-2026-12-29-001-stage6-controller-check.md`.
 
 ## Plain goal
 GCC boots on an M-SoM on the Singapore bench (the Breakout Board first, the Muon with the same build), counts the exerciser, reports, and sleeps in ULTRA_LOW_POWER. Nothing more. HIBERNATE, the charger and thermal protection, the external watchdog and CI come later, each on its own.
@@ -37,8 +41,8 @@ One pin map for every M-SoM board, using plain SoM pins that both boards bring o
 
 ## Tests and builds
 - Host suite green.
-- **Boron:** release build from this branch and from its base; the two `.bin` files are byte-identical (SHA-256 recorded).
-- **msom:** a local Device OS 6.6.0 build succeeds with no new warnings. CI for msom is a later WO.
+- **Boron (Device OS 6.6.0):** release build from this branch and from its base; code and data identical, only the build fingerprint and module trailer may differ (ruling 2). Both SHA-256 values and the differing byte ranges recorded.
+- **msom:** a local Device OS **6.6.1** build succeeds with no new warnings (ruling 1). CI for msom is a later WO.
 
 ## Chip's setup (not code; before the bench)
 1. A new Particle product for the M-SoM bench (msom platform; 42131 is Boron-only), with a default-settings ledger copied from 42131 and the Ubidots webhook shared to it.

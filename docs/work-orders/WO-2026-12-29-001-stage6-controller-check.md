@@ -1,6 +1,6 @@
 # WO-2026-12-29-001: controller check of Stage 6 (Claude Code, 29-30 Dec 2026)
 
-**Stage 7 not dispatched: waiting on a ruling about the Boron byte-identity test.**
+**Ruled 31 Dec 2026 (architect):** code and data identity is accepted for Boron, with the differing byte ranges listed below, and the msom bench image builds on Device OS 6.6.1. Stage 7 follows.
 
 - **Fix round:** the Stage 6 commit `8df0390` left D3 floating on msom after the first ULP wake (`State_Sleep.cpp:910` reset the pin to `INPUT`). Fixed by `BUTTON_PIN_MODE` in `device_pinout.h`, used there and in `initializePinModes()`. `src/` +39 net (cap +40).
 - **Host suite:** 137/137 in a fresh clone (`.sh` via zsh, `.py` via python3).
@@ -16,3 +16,25 @@
 - Copilot ran the suite from a copy with `export GIT_DIR="$root/.git"` (fix transcript, "Run clean full host suite"). `tests/release_title.sh` builds a scratch repo with `git init`, `commit` and `checkout -b side`; with `GIT_DIR` set those ran on this repository.
 - Effect (local only): empty commits `ee6f2dc` ("one") on the WO branch and `add97fd` ("two") on a new branch `side`, which was left checked out.
 - Repair (Claude Code, 30 Dec): the fix commit was recreated on `034f6d4` with the same tree (`e92bf91`), `HEAD` returned to the WO branch, `side` deleted. Nothing stray reached the remote; local tags match the remote.
+
+## Boron: the differing byte ranges (for the closing record; checked 31 Dec)
+
+Device OS 6.6.0, both images 152,618 bytes. Offsets are 0-based and inclusive.
+
+| Offsets | Bytes | What it is |
+|---|---|---|
+| 151444-151463 | 20 | GNU build ID (equals `readelf -n` on each ELF) |
+| 152580-152611 | 32 | Module trailer: SHA-256 of the module |
+| 152614-152617 | 4 | Module CRC-32 |
+
+- Nothing else differs (`cmp` over the whole file; the 2-byte suffix size between hash and CRC is the same).
+- The hash and CRC in both images recompute correctly from their own contents.
+- Copying the base build ID into the candidate and recomputing the hash and CRC gives a file **byte-identical to the base**.
+- Base `10171f7be3c5dd37a6b2d055371204b66e11b9100914f702ac24091893969aa1`, candidate `762c3bd7c60ed59554d795155c4aba16ca1f4984abdf16c1c04c6251e3cc547b`.
+
+## msom on Device OS 6.6.1 (ruling 1; 31 Dec)
+
+- Toolchain: `v6.6.1` cloned with submodules to `~/.particle/toolchains/deviceOS/6.6.1`; gcc-arm 10.2.1, buildtools 1.1.1.
+- Branch head (`src/` as of `e92bf91`): 147,456 bytes, SHA-256 `fcb9bde04558f80bd99a96d3088b724dcb72af0c2ed3ad8d33c6bc290366f158`.
+- Base `f9b3dae`: SHA-256 `42a77fa4f935b62c9a55460d29549afdc5e5d1d6bfca12137541ce37e9c34148`. Same set of warnings as the branch.
+- Not yet flashed. The bench M524 also needs Device OS 6.6.1.
