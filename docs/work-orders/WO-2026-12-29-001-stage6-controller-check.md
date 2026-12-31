@@ -44,10 +44,26 @@ Device OS 6.6.0, both images 152,618 bytes. Offsets are 0-based and inclusive.
 - **Verdict:** VERIFIED WITH FIXES (Codex `gpt-6-astra`, medium), at `ac77f76`: F1, F2 Medium (tests), F3 Low (diagnostics). No second Codex round (§4).
 - **F1, F2 fixed** by Copilot (`gpt-5.6-sol`, medium): one new test, `tests/msom_pinout_wake_test.sh`, using the real `device_pinout.h`/`.cpp` and the post-wake `pinMode` line from `State_Sleep.cpp`. No `src/` change, so the binaries reviewed in Stage 7 are unchanged.
 - **Controller re-run** (fresh clone plus the new test): 138/138, `.sh` via zsh, `.py` via python3. All five mutations from the verdict now fail a test: msom pull-up removed, post-wake `INPUT`, and D2 to D4 (new test); msom `interruptPin(WKP)` restored (RTC structural test); Boron `#else` branch removed (RTC structural and watchdog tests).
-- **F3, not changed in `src/`** (the directives keep the Boron image's line numbers; a comment would use the last line of the +40 cap). Below each directive, compiler messages and debug line numbers are lower than the physical line by:
+- **F3:** was recorded here as a line mapping; Amendment 2 removed the `#line` directives, so the mapping no longer applies and line numbers are correct.
 
-| File | From physical line | Subtracted |
-|---|---|---|
-| `src/device_pinout.h` | 72 | 6 |
-| `src/device_pinout.cpp` | 38 / 53 / 64 / 87 / 108 | 4 / 11 / 17 / 24 / 26 |
-| `src/Generalized-Core-Counter.cpp` | 300 / 305 | 5 / 7 |
+## Amendment 2 (31 Dec): fix round and re-run
+
+**This replaces the earlier `#line` notes, the byte-identical results and the `src/` +39 figure above.**
+
+- Copilot (`gpt-5.6-sol`, medium): all eight `#line` directives removed; `WATCHDOG_DONE_PIN = D5` defined once, outside the platform `#if`, in the base's definition order. `src/` +32 net (cap +40).
+- Host suite (controller, fresh clone): 138/138, `.sh` via zsh, `.py` via python3.
+- msom, Device OS 6.6.1: 147,456 bytes, SHA-256 `fcb9bde04558f80bd99a96d3088b724dcb72af0c2ed3ad8d33c6bc290366f158` (the same image as before the amendment), base `42a77fa4...`, same warnings as base.
+
+### Boron proof, Device OS 6.6.0 (same directory path, fresh `BUILD_PATH_BASE` each)
+Both 152,618 bytes; base `24fb3b36c27225892046e79f92d2bcb4fb2f3ea83bdc53ee54a09b6e4dcbaa04`, candidate `6363f9d500bf504d5c09eee721a8ab458cb9681f835979163cc5e8d1501a05be`; same warnings. (Image hashes depend on the build directory path; compare only within one run.)
+
+| Offsets (0-based, inclusive) | Bytes | What it is | Line number? |
+|---|---|---|---|
+| 151444-151463 | 20 | GNU build ID, a hash that covers debug information | Not a `__LINE__` constant |
+| 152580-152611 | 32 | Module SHA-256 | Follows from the build ID |
+| 152614-152617 | 4 | Module CRC-32 | Follows from the build ID |
+
+- **No `__LINE__`-derived constant differs, and no other code or data:** disassembly and `nm -S` output are identical; with debug information and the build ID removed, the only ELF sections that differ are `.module_info_suffix` and `.module_info_crc`.
+- Copying the base build ID into the candidate and recomputing the hash and CRC gives the base file exactly.
+- What changed the build ID: debug information only. `.debug_line` is 1 byte longer (line numbers) and `.debug_str` 22 bytes longer (the macro name `BUTTON_PIN_MODE`).
+- **For Stage 8:** the three ranges are the fingerprint and trailer accepted in ruling 2. None maps to a line number, so Amendment 2's wording needs them named as allowed.

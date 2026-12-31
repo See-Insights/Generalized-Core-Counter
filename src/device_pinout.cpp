@@ -34,7 +34,6 @@
 #if PLATFORM_ID == PLATFORM_MSOM
 const pin_t TMP36_SENSE_PIN   = PIN_INVALID;
 #else
-#line 34
 #if defined(MUON_TMP36_SENSE_PIN)
 const pin_t TMP36_SENSE_PIN   = MUON_TMP36_SENSE_PIN;
 #elif PLATFORM_ID == PLATFORM_P2
@@ -47,20 +46,19 @@ const pin_t TMP36_SENSE_PIN   = A4;
 #if PLATFORM_ID == PLATFORM_MSOM
 const pin_t BUTTON_PIN        = D3;
 const pin_t BLUE_LED          = PIN_INVALID;
-const pin_t WAKEUP_PIN        = PIN_INVALID;
 #else
-#line 42
 const pin_t BUTTON_PIN        = D4;
 const pin_t BLUE_LED          = D7;
+#endif
+
 const pin_t WATCHDOG_DONE_PIN = D5;
+
+#if PLATFORM_ID == PLATFORM_MSOM
+const pin_t WAKEUP_PIN        = PIN_INVALID;
+#else
 const pin_t WAKEUP_PIN        = WKP;  // D10 on Photon2 (was D8 on Argon/Boron)
 #endif
 
-#if PLATFORM_ID == PLATFORM_MSOM
-const pin_t WATCHDOG_DONE_PIN = D5;
-#endif
-
-#line 47
 // These carrier functions are intentionally kept stable across platforms so
 // higher-level state code never has to care which module is underneath.
 
@@ -83,7 +81,6 @@ const pin_t disableModule = D26;
 const pin_t ledPower      = D6;
 
 #else
-#line 63
 #if PLATFORM_ID == PLATFORM_P2
 const pin_t intPin        = S2;   // PIR interrupt on SPI SCK-equivalent
 const pin_t disableModule = S0;   // Sensor enable (SPI MOSI-equivalent)
@@ -104,7 +101,6 @@ const pin_t ledPower      = MISO;
 #endif
 #endif
 
-#line 82
 bool initializePinModes() {
     // Keep carrier inputs passive here; any pull-ups/drive assumptions are
     // owned by the carrier hardware and the AB1805 wiring.
