@@ -63,6 +63,11 @@
 // Carrier-board common pins (independent of specific sensor)
 // ---------------------------------------------------------------------------
 extern const pin_t BUTTON_PIN;        // User switch on carrier (front-panel)
+#if defined(PLATFORM_MSOM) && PLATFORM_ID == PLATFORM_MSOM
+#define BUTTON_PIN_MODE INPUT_PULLUP
+#else
+#define BUTTON_PIN_MODE INPUT
+#endif
 extern const pin_t TMP36_SENSE_PIN;   // Carrier board temperature sensor (A4)
 extern const pin_t BLUE_LED;          // On-module blue status LED (D7)
 extern const pin_t WAKEUP_PIN;        // AB1805 FOUT/nIRQ wake pin (WKP = D10 on Photon2, was D8 on Argon/Boron)

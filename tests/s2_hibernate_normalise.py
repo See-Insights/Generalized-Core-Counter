@@ -33,6 +33,8 @@ WATCHDOG = [
     ("ab1805.resumeWDT();", "ExternalWatchdog.start();", 3),
 ]
 
+BUTTON_MODE = ("pinMode(BUTTON_PIN, BUTTON_PIN_MODE);", "pinMode(BUTTON_PIN, INPUT);")
+
 
 def _span(t):
     i = t.index("hibernateAttempt(")
@@ -54,6 +56,8 @@ def normalise(t, is_base):
             if t.count(old) != count:
                 raise SystemExit(f"S2 watchdog substitution expected {count}x in the base: {old!r}")
             t = t.replace(old, new)
+    else:
+        t = t.replace(*BUTTON_MODE)
     return t
 
 
@@ -73,4 +77,6 @@ def normalise_block(block, is_base, indent_free, stops, resumes):
             if block.count(old) != count:
                 raise SystemExit(f"S2 watchdog substitution expected {count}x in the base block: {old!r}")
             block = block.replace(old, new)
+    else:
+        block = block.replace(*BUTTON_MODE)
     return block

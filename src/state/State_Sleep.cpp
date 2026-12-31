@@ -907,7 +907,7 @@ bool sleepAndResume(int wakeInSeconds, bool useNetworkStandby, const char *sleep
   
   // Clear any pending interrupts on wake pins after sleep to ensure clean state
   // This is critical for proper interrupt handling after wake
-  pinMode(BUTTON_PIN, INPUT);    // Reset pin mode
+  pinMode(BUTTON_PIN, BUTTON_PIN_MODE);    // Reset pin mode
   if (sensorCanWake) pinMode(sensorWake.pin, INPUT);  // Reset pin mode
   
   // Resume hardware watchdog immediately after wake
