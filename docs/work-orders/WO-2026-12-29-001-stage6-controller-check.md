@@ -38,3 +38,16 @@ Device OS 6.6.0, both images 152,618 bytes. Offsets are 0-based and inclusive.
 - Branch head (`src/` as of `e92bf91`): 147,456 bytes, SHA-256 `fcb9bde04558f80bd99a96d3088b724dcb72af0c2ed3ad8d33c6bc290366f158`.
 - Base `f9b3dae`: SHA-256 `42a77fa4f935b62c9a55460d29549afdc5e5d1d6bfca12137541ce37e9c34148`. Same set of warnings as the branch.
 - Not yet flashed. The bench M524 also needs Device OS 6.6.1.
+
+## Stage 7 round 1 and fixes (31 Dec)
+
+- **Verdict:** VERIFIED WITH FIXES (Codex `gpt-6-astra`, medium), at `ac77f76`: F1, F2 Medium (tests), F3 Low (diagnostics). No second Codex round (§4).
+- **F1, F2 fixed** by Copilot (`gpt-5.6-sol`, medium): one new test, `tests/msom_pinout_wake_test.sh`, using the real `device_pinout.h`/`.cpp` and the post-wake `pinMode` line from `State_Sleep.cpp`. No `src/` change, so the binaries reviewed in Stage 7 are unchanged.
+- **Controller re-run** (fresh clone plus the new test): 138/138, `.sh` via zsh, `.py` via python3. All five mutations from the verdict now fail a test: msom pull-up removed, post-wake `INPUT`, and D2 to D4 (new test); msom `interruptPin(WKP)` restored (RTC structural test); Boron `#else` branch removed (RTC structural and watchdog tests).
+- **F3, not changed in `src/`** (the directives keep the Boron image's line numbers; a comment would use the last line of the +40 cap). Below each directive, compiler messages and debug line numbers are lower than the physical line by:
+
+| File | From physical line | Subtracted |
+|---|---|---|
+| `src/device_pinout.h` | 72 | 6 |
+| `src/device_pinout.cpp` | 38 / 53 / 64 / 87 / 108 | 4 / 11 / 17 / 24 / 26 |
+| `src/Generalized-Core-Counter.cpp` | 300 / 305 | 5 / 7 |
