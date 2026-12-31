@@ -18,6 +18,12 @@ Step 0 is done (Claude Code, 29 Dec, read-only; record: `WO-2026-12-29-001-step0
 1. **Device OS 6.6.1:** the msom bench image builds on 6.6.1, and installing that toolchain is part of this WO. The Boron stays on 6.6.0 here; the Boron fleet moves to 6.6.1 in its own release with its own soak (v50.5 if breadcrumb 28 forces one, otherwise after GA).
 2. **Boron check:** "identical code and data; only build fingerprints differ" is accepted, **provided the closing record lists the differing byte ranges and shows they are only the build fingerprint and module trailer (checksum or hash).** The ranges and the proof are in `WO-2026-12-29-001-stage6-controller-check.md`.
 
+## Amendment 2 (architect, Stage 8 read, 31 Dec 2026)
+1. Remove every `#line` directive added by this WO.
+2. `WATCHDOG_DONE_PIN = D5` appears once, outside the platform `#if`.
+3. The Boron criterion (Budget, "Tests and builds" and ruling 2) is replaced by: **the Boron image differs from base only in `__LINE__`-derived constants.** Each differing byte range is listed in the controller check and shown to map to a line number. If anything else differs, stop.
+4. Fix round: Copilot (standard, medium), Stage 6; `src/` cap +40. Then the controller re-runs the suite, the msom build on 6.6.1 and the Boron proof. No second Codex round.
+
 ## Plain goal
 GCC boots on an M-SoM on the Singapore bench (the Breakout Board first, the Muon with the same build), counts the exerciser, reports, and sleeps in ULTRA_LOW_POWER. Nothing more. HIBERNATE, the charger and thermal protection, the external watchdog and CI come later, each on its own.
 
