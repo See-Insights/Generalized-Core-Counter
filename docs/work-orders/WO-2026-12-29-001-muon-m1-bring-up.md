@@ -24,6 +24,8 @@ Step 0 is done (Claude Code, 29 Dec, read-only; record: `WO-2026-12-29-001-step0
 3. The Boron criterion (Budget, "Tests and builds" and ruling 2) is replaced by: **the Boron image differs from base only in `__LINE__`-derived constants.** Each differing byte range is listed in the controller check and shown to map to a line number. If anything else differs, stop.
 4. Fix round: Copilot (standard, medium), Stage 6; `src/` cap +40. Then the controller re-runs the suite, the msom build on 6.6.1 and the Boron proof. No second Codex round.
 
+**Stage 8 (architect, 31 Dec): PASS on `f6213c6`.** Boron criterion as accepted: "differs from base only in `__LINE__`-derived constants, the build ID and the module trailer". PR held until the Muon bench passes. See `WO-2026-12-29-001-closing-record.md`.
+
 ## Plain goal
 GCC boots on an M-SoM on the Singapore bench (the Breakout Board first, the Muon with the same build), counts the exerciser, reports, and sleeps in ULTRA_LOW_POWER. Nothing more. HIBERNATE, the charger and thermal protection, the external watchdog and CI come later, each on its own.
 
